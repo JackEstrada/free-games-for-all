@@ -279,6 +279,27 @@
     try { frame.focus(); frame.contentWindow && frame.contentWindow.focus(); } catch (e) {}
   }
 
+  // Keys games use that also scroll a web page. Many games don't stop the browser's default action,
+  // so the keypress scrolls the page around the game and pushes it off screen.
+  var SCROLL_KEYS = { " ": 1, "Spacebar": 1, "ArrowUp": 1, "ArrowDown": 1, "ArrowLeft": 1, "ArrowRight": 1, "PageUp": 1, "PageDown": 1 };
+  function isTyping(t) {
+    return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+  }
+  // Stop those keys from scrolling inside the game's frame (and any frames it opens). The game still gets every key.
+  function blockScrollKeys(win) {
+    try {
+      if (!win || win.__fgfaKeys) return;
+      win.__fgfaKeys = true;
+      win.addEventListener("keydown", function (e) {
+        if (SCROLL_KEYS[e.key] && !isTyping(e.target)) e.preventDefault();
+      }, true);
+      Array.prototype.forEach.call(win.document.querySelectorAll("iframe"), function (f) {
+        f.addEventListener("load", function () { blockScrollKeys(f.contentWindow); });
+        blockScrollKeys(f.contentWindow);
+      });
+    } catch (e) { /* a frame from another site can't be reached; nothing to do */ }
+  }
+
   function loadFrame() {
     var box = $("frame-box");
     if (frame) { frame.remove(); frame = null; }
@@ -290,8 +311,12 @@
     frame.title = current.title;
     frame.setAttribute("allow", "autoplay; fullscreen; gamepad; pointer-lock; clipboard-write");
     frame.setAttribute("allowfullscreen", "");
+    // Everything a game needs, minus "allow-top-navigation": some games (and sponsor buttons inside them)
+    // try to replace the whole page with themselves, which kicked players out of the arcade.
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-orientation-lock allow-presentation");
     frame.addEventListener("load", function () {
       $("loading").hidden = true;
+      blockScrollKeys(frame.contentWindow);
       focusGame();
     });
     frame.src = srcOf(current);
@@ -422,6 +447,8 @@
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-fav]");
     if (b) { e.preventDefault(); toggleFav(b.dataset.fav); }
+    // After using a toolbar button, put the keyboard back on the game.
+    if (current && e.target.closest(".pbar") && !e.target.closest("#back, #p-newtab")) setTimeout(focusGame, 0);
   });
   $("random").addEventListener("click", randomGame);
   $("feature-next").addEventListener("click", function () { pickIndex++; renderFeature(); });
@@ -440,8 +467,11 @@
   window.addEventListener("hashchange", route);
   document.addEventListener("keydown", function (e) {
     var t = e.target;
-    var typing = t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+    var typing = isTyping(t);
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    // While a game is open and focus has slipped out of it (say, after clicking a toolbar button),
+    // game keys must not scroll the page or press that button. Hand focus back to the game instead.
+    if (current && SCROLL_KEYS[e.key]) { e.preventDefault(); focusGame(); return; }
     if (!current) {
       if (e.key === "/") { e.preventDefault(); $("q").focus(); }
       else if (e.key === "r" || e.key === "R") randomGame();
