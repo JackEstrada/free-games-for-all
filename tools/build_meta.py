@@ -11,11 +11,13 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 catalog = open(os.path.join(ROOT, "assets", "catalog.js"), encoding="utf-8").read()
-games = re.findall(r'\{ id: "([a-z0-9-]+)", title: "[^"]*", type: "(html|flash)"', catalog)
+games = re.findall(r'\{ id: "([a-z0-9-]+)", title: "[^"]*", type: "(html|flash|link)"', catalog)
 
 
 def game_size(gid, kind):
     """Bytes on disk: one .swf, one .html, or a whole games/<id>/ folder."""
+    if kind == "link":
+        return 0
     if kind == "flash":
         f = os.path.join(ROOT, "flash", gid + ".swf")
         return os.path.getsize(f) if os.path.exists(f) else 0

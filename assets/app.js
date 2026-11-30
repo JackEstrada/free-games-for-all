@@ -47,10 +47,14 @@
   // ---------- Helpers ----------
   function $(id) { return document.getElementById(id); }
   function fileOf(g) {
+    if (g.type === "link") return null;
     if (g.type === "flash") return "flash/" + g.id + ".swf";
     return g.dir ? "games/" + g.id + "/index.html" : "games/" + g.id + ".html";
   }
-  function srcOf(g) { return g.type === "flash" ? "flash.html?swf=flash/" + g.id + ".swf" : fileOf(g); }
+  function srcOf(g) {
+    if (g.type === "link") return g.link;
+    return g.type === "flash" ? "flash.html?swf=flash/" + g.id + ".swf" : fileOf(g);
+  }
   function thumbOf(g) { return "thumbs/" + g.id + ".webp"; }
   function fmtSize(b) { return b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB"; }
   function ago(t) {
@@ -60,6 +64,7 @@
     return Math.round(s / 86400) + "d ago";
   }
   var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  function typeLabel(g) { return g.type === "flash" ? "Flash" : g.type === "link" ? "Official site" : "HTML5"; }
   function needsKeyboard(g) { return g.input === "keys"; }
   function h(tag, cls, text) {
     var n = document.createElement(tag);
@@ -99,7 +104,7 @@
     body.appendChild(h("h3", null, g.title));
     var meta = h("p", "meta");
     meta.appendChild(h("span", null, g.cat));
-    meta.appendChild(h("span", "badge " + (g.type === "flash" ? "badge-flash" : "badge-html"), g.type === "flash" ? "Flash" : "HTML5"));
+    meta.appendChild(h("span", "badge " + (g.type === "flash" ? "badge-flash" : g.type === "link" ? "badge-link" : "badge-html"), typeLabel(g)));
     if (coarse && needsKeyboard(g)) meta.appendChild(h("span", "badge badge-keys", "Keyboard"));
     body.appendChild(meta);
     a.appendChild(th); a.appendChild(body);
@@ -233,7 +238,7 @@
     var g = byId[PICK_POOL[pickIndex % PICK_POOL.length]];
     if (!g) return;
     $("feature-title").textContent = g.title;
-    $("feature-by").textContent = [g.cat, g.type === "flash" ? "Flash" : "HTML5", g.by].filter(Boolean).join(" · ");
+    $("feature-by").textContent = [g.cat, typeLabel(g), g.by].filter(Boolean).join(" · ");
     $("feature-blurb").textContent = g.blurb;
     $("feature-play").href = "#" + g.id;
     $("feature-art").href = "#" + g.id;
@@ -302,9 +307,28 @@
     } catch (e) { /* a frame from another site can't be reached; nothing to do */ }
   }
 
+  var launch = null;
+  // Games that only run on their creator's own site get a launch screen instead of a frame.
+  function showLaunch(box) {
+    $("loading").hidden = true;
+    launch = h("div", "launch");
+    launch.style.setProperty("--cover", "url(\"" + new URL(thumbOf(current), location.href).href + "\")");
+    var inner = h("div", "launch-inner");
+    inner.appendChild(h("p", "eyebrow", "Plays on the creator's site"));
+    inner.appendChild(h("h2", null, current.title));
+    inner.appendChild(h("p", null, current.siteNote || "The newest version of this game lives on its creator's website. It opens in a new tab."));
+    var a = h("a", "btn btn-primary", "Play on " + new URL(current.link).hostname.replace(/^www\./, ""));
+    a.href = current.link; a.target = "_blank"; a.rel = "noopener";
+    inner.appendChild(a);
+    launch.appendChild(inner);
+    box.appendChild(launch);
+  }
+
   function loadFrame() {
     var box = $("frame-box");
     if (frame) { frame.remove(); frame = null; }
+    if (launch) { launch.remove(); launch = null; }
+    if (current.type === "link") { showLaunch(box); return; }
     $("loading").hidden = false;
     $("loading-text").textContent = "Loading " + current.title;
     var m = META[current.id];
@@ -330,13 +354,13 @@
     var facts = $("p-facts");
     facts.replaceChildren();
     facts.appendChild(h("span", "fact", g.cat));
-    facts.appendChild(h("span", "fact", g.type === "flash" ? "Flash, runs with Ruffle" : "HTML5"));
+    facts.appendChild(h("span", "fact", g.type === "flash" ? "Flash, runs with Ruffle" : g.type === "link" ? "Plays on the creator's site" : "HTML5"));
     var m = META[g.id];
     if (m && m.size) facts.appendChild(h("span", "fact", fmtSize(m.size)));
     if (needsKeyboard(g)) facts.appendChild(h("span", "fact" + (coarse ? " warn" : ""), coarse ? "Needs a keyboard" : "Keyboard"));
     else if (g.input === "mouse") facts.appendChild(h("span", "fact", "Mouse or touch"));
     else facts.appendChild(h("span", "fact", "Keyboard and mouse"));
-    if (window.caches && caches.match) {
+    if (window.caches && caches.match && fileOf(g)) {
       caches.match(fileOf(g), { ignoreSearch: true }).then(function (r) {
         if (r && current === g) facts.appendChild(h("span", "fact ok", "Saved for offline"));
       }).catch(function () {});
@@ -393,6 +417,7 @@
     if (!current) return;
     stopTimer();
     if (frame) { frame.src = "about:blank"; frame.remove(); frame = null; }
+    if (launch) { launch.remove(); launch = null; }
     current = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
     document.body.classList.remove("playing");

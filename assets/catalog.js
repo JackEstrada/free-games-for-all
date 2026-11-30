@@ -477,4 +477,10 @@ window.CATALOG = [
   { id: "big-flappy-tower-tiny-square", title: "Big FLAPPY Tower VS Tiny Square", type: "html", dir: true, cat: "Platformer", input: "keys", by: "EvilObjective", series: "Tiny Square",
     blurb: "Big Square cloned himself and your pineapple. Climb the FLAPPY tower and dodge everything trying to squash you.",
     controls: [["← → / A D", "Move"], ["Space / ↑", "Jump"], ["R", "Back to the last checkpoint"]] },
+
+  // ---- Played on the creator's own site (always the newest version) ----
+  { id: "dragon-ball-devolution", title: "Dragon Ball Devolution", type: "link", link: "https://www.txori.com/dbdevolution", cat: "Action", input: "keys", by: "Txori",
+    blurb: "The long-running Dragon Ball fan fighting game, with hundreds of fighters and forms, story sagas through GT and Super, and two-player battles. Played on its creator's site, so it's always the latest version.",
+    siteNote: "Dragon Ball Devolution is updated often, and its newest version (with online mode and every new fighter) only runs on its creator's site. It opens in a new tab.",
+    controls: [["Arrows", "Move and fly"], ["X / C", "Attack"], ["Space", "Special"], ["Esc", "Pause"]] },
 ];
