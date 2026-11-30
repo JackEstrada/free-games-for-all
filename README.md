@@ -11,7 +11,7 @@ One site with 153 browser games: the 21 games from the original Free Games For A
 | `games/` | HTML5 games: single `.html` files from the old Google Sites, plus one folder per newer game (`games/<id>/index.html`) |
 | `flash/` | Flash games (`.swf`) |
 | `flash.html` | Small page that runs one SWF with Ruffle |
-| `ruffle/` | Ruffle 0.7.1, self-hosted so nothing loads from another site |
+| `ruffle/` | Ruffle 0.8.0, self-hosted so nothing loads from another site |
 | `thumbs/` | Cover images |
 | `sw.js`, `manifest.webmanifest` | Offline support and "Install app" |
 | `tools/` | Scripts that rebuild covers and metadata |

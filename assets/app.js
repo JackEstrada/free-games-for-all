@@ -285,14 +285,16 @@
   function isTyping(t) {
     return !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
   }
-  // Stop those keys from scrolling inside the game's frame (and any frames it opens). The game still gets every key.
+  // Stop those keys from scrolling inside the game's frame (and any frames it opens). This listens in the
+  // bubbling phase, after the game has seen the key: the Flash player ignores keys that were already
+  // marked as handled, so blocking them any earlier broke the controls of Flash games.
   function blockScrollKeys(win) {
     try {
       if (!win || win.__fgfaKeys) return;
       win.__fgfaKeys = true;
       win.addEventListener("keydown", function (e) {
         if (SCROLL_KEYS[e.key] && !isTyping(e.target)) e.preventDefault();
-      }, true);
+      }, false);
       Array.prototype.forEach.call(win.document.querySelectorAll("iframe"), function (f) {
         f.addEventListener("load", function () { blockScrollKeys(f.contentWindow); });
         blockScrollKeys(f.contentWindow);

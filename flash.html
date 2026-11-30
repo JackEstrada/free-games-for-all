@@ -47,11 +47,13 @@
     var opts = { url: swf };
     var spoof = params.get("spoof");           // some old games only run on the portal they shipped to
     if (spoof && /^https?:\/\/[\w.-]+\//.test(spoof)) opts.spoofUrl = spoof;
-    player.ruffle().load(opts).then(function () { player.focus(); }).catch(function (e) {
+    var ready = false;
+    player.ruffle().load(opts).then(function () { ready = true; player.focus(); }).catch(function (e) {
       fail("This game couldn't start: " + (e && e.message ? e.message : e));
     });
-    // Keep keyboard focus on the game when the parent page hands focus to this frame.
-    window.addEventListener("focus", function () { player.focus(); });
+    // Keep keyboard focus on the game when the parent page hands focus to this frame. Only once the
+    // game is running: focusing the player before that leaves Ruffle ignoring the keyboard for good.
+    window.addEventListener("focus", function () { if (ready) player.focus(); });
     document.addEventListener("pointerdown", function () { player.focus(); });
   })();
 </script>
