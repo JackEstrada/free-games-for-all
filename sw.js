@@ -3,12 +3,12 @@
  * thumbnails and Ruffle are cache-first, so any game you've opened once keeps working offline.
  * Bump VERSION when you change index.html, assets/ or flash.html.
  */
-const VERSION = "v7";
+const VERSION = "v8";
 const SHELL = "fgfa-shell-" + VERSION;
 const GAMES = "fgfa-games";
 const SHELL_FILES = [
   "./", "index.html", "flash.html", "manifest.webmanifest", "icon.svg",
-  "assets/style.css", "assets/app.js", "assets/catalog.js", "assets/meta.js", "ruffle/ruffle.js",
+  "assets/style.css", "assets/app.js", "assets/saves.js", "assets/catalog.js", "assets/meta.js", "ruffle/ruffle.js",
 ];
 const CACHE_FIRST = ["games/", "flash/", "thumbs/", "ruffle/"];
 

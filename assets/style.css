@@ -445,3 +445,13 @@ body.playing .bg { display: none; }
 .pg-mini { height: 6px; border-radius: 99px; background: var(--bg-3); overflow: hidden; }
 .pg-mini span { display: block; height: 100%; background: var(--amber); }
 #pg-badges { align-self: flex-start; }
+
+/* ---------- Save files ---------- */
+.icon-btn.round { border-radius: 999px; flex: none; }
+.saves-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.saves-last { margin: 14px 0 0; font: 12.5px var(--mono); color: var(--muted); }
+.saves-status { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
+.saves-status.ok { border-color: color-mix(in srgb, var(--teal) 55%, var(--line)); color: var(--teal); }
+.saves-status.err { border-color: color-mix(in srgb, var(--pink) 55%, var(--line)); color: var(--pink); }
+.saves-fine { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; }
+.btn:disabled { opacity: .55; cursor: progress; }

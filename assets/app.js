@@ -41,7 +41,8 @@
     return blankProfile();
   }
   var prof = loadProfile();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(prof)); } catch (e) {} }
+  // While a save file is being loaded, the page must not write its old in-memory profile back over it.
+  function save() { if (window.__fgfaRestoring) return; try { localStorage.setItem(KEY, JSON.stringify(prof)); } catch (e) {} }
   function isFav(id) { return prof.favs.indexOf(id) !== -1; }
 
   // ---------- Helpers ----------

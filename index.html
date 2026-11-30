@@ -35,6 +35,9 @@
       <span class="level-bar" aria-hidden="true"><span id="level-fill"></span></span>
       <span class="sr-only" id="level-label">Level 1</span>
     </button>
+    <button class="icon-btn round" id="saves-btn" type="button" aria-label="Save files" title="Save files: back up or restore your progress" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
+    </button>
     <div class="theme-wrap">
       <button class="icon-btn" id="theme-btn" type="button" aria-label="Change color theme" aria-expanded="false" title="Color theme">
         <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>
@@ -182,10 +185,36 @@
   <ul class="badge-list" id="badge-list"></ul>
 </dialog>
 
+<dialog class="badges saves" id="saves" aria-labelledby="saves-title">
+  <div class="badges-head">
+    <div>
+      <p class="eyebrow">Save files</p>
+      <h2 id="saves-title">Keep your progress</h2>
+    </div>
+    <button class="icon-btn" id="saves-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p class="badges-note">Games save automatically in this browser, but clearing browser data or switching computers loses them. Download a save file to keep everything: every game's progress, your level, badges and favorites. Load it on any computer to pick up where you left off.</p>
+  <div class="saves-actions">
+    <button class="btn btn-primary" id="saves-download" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      Download save file
+    </button>
+    <button class="btn" id="saves-load" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>
+      Load save file
+    </button>
+    <input type="file" id="saves-file" accept=".json,application/json" hidden>
+  </div>
+  <p class="saves-last" id="saves-last"></p>
+  <p class="saves-status" id="saves-status" role="status" hidden></p>
+  <p class="saves-fine">Loading a save file replaces the saves in this browser with the ones in the file. A few games keep saves on their own servers or in cookies; those aren't included.</p>
+</dialog>
+
 <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
 
 <script src="assets/catalog.js"></script>
 <script src="assets/meta.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/saves.js"></script>
 </body>
 </html>
