@@ -1,6 +1,6 @@
 # Free Games For All
 
-One site with 154 browser games: the 21 games from the original Free Games For All Google Sites, 51 popular HTML5 games, and 81 classic Flash games that run through a self-hosted copy of [Ruffle](https://ruffle.rs), plus Dragon Ball Devolution, which opens on its creator's site so it's always the newest version.
+One site with 137 browser games: 20 games from the original Free Games For All Google Sites, 51 popular HTML5 games, and 65 classic Flash games that run through a self-hosted copy of [Ruffle](https://ruffle.rs), plus Dragon Ball Devolution, which opens on its creator's site so it's always the newest version.
 
 ## What's here
 
