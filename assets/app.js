@@ -668,8 +668,24 @@
 
   function route() {
     var id = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (id === "browse") {
+      if (current) closeGame();
+      $("lobby").hidden = true; $("web").hidden = false;
+      document.title = "Web · Free Games For All";
+      $("web-nav").setAttribute("aria-current", "page");
+      window.scrollTo(0, 0);
+      if (window.FGFAWeb) window.FGFAWeb.show();
+      return;
+    }
+    var wasWeb = !$("web").hidden;
+    $("web").hidden = true;
+    $("web-nav").removeAttribute("aria-current");
     if (id && byId[id]) openGame(byId[id]);
-    else closeGame();
+    else {
+      closeGame();
+      $("lobby").hidden = false;
+      if (wasWeb) { document.title = "Free Games For All"; renderLobby(); window.scrollTo(0, 0); }
+    }
   }
 
   function randomGame() {
@@ -772,6 +788,7 @@
     // While a game is open and focus has slipped out of it (say, after clicking a toolbar button),
     // game keys must not scroll the page or press that button. Hand focus back to the game instead.
     if (current && SCROLL_KEYS[e.key]) { e.preventDefault(); focusGame(); return; }
+    if (!current && !$("web").hidden) return; // the Web page has its own shortcuts
     if (!current) {
       if (e.key === "/") { e.preventDefault(); $("q").focus(); }
       else if (e.key === "r" || e.key === "R") randomGame();

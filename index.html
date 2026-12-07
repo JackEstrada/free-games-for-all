@@ -30,6 +30,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2"/><circle cx="15.5" cy="15.5" r="1.2"/><circle cx="15.5" cy="8.5" r="1.2"/><circle cx="8.5" cy="15.5" r="1.2"/></svg>
       <span>Random</span>
     </button>
+    <a class="btn" id="web-nav" href="#browse" title="Search the web">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <span>Web</span>
+    </a>
     <button class="level" id="level" type="button" title="Your level and badges" aria-haspopup="dialog">
       <span class="level-num" id="level-num">1</span>
       <span class="level-bar" aria-hidden="true"><span id="level-fill"></span></span>
@@ -111,6 +115,63 @@
     <p class="keys"><span><kbd>/</kbd> search</span><span><kbd>Enter</kbd> play the first result</span><span><kbd>R</kbd> random game</span></p>
   </footer>
 </main>
+
+<section id="web" class="web" hidden aria-label="Web">
+  <div class="web-inner">
+    <div class="web-hero">
+      <p class="eyebrow">Web</p>
+      <h1>Search or type a web address</h1>
+      <form class="web-bar" id="web-form" autocomplete="off" role="search">
+        <label class="sr-only" for="web-q">Search DuckDuckGo or type a web address</label>
+        <svg class="web-bar-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="web-q" type="text" inputmode="search" placeholder="Search DuckDuckGo or type a URL" spellcheck="false" autocapitalize="off" enterkeyhint="go"
+               role="combobox" aria-expanded="false" aria-controls="web-suggest" aria-autocomplete="list">
+        <button class="icon-btn web-star" id="web-star" type="button" aria-label="Bookmark this address" title="Bookmark">
+          <svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>
+        </button>
+        <button class="btn btn-primary" type="submit">Go</button>
+        <ul class="web-suggest" id="web-suggest" role="listbox" hidden></ul>
+      </form>
+      <div class="web-opts">
+        <label class="web-check" for="web-newtab"><input type="checkbox" id="web-newtab" checked> Open in a new tab</label>
+        <span class="web-hint">Searches use DuckDuckGo. Sites open in your browser, so they work like normal.</span>
+      </div>
+    </div>
+
+    <section class="web-panel" aria-labelledby="web-sc-title">
+      <div class="shelf-head">
+        <div><h2 id="web-sc-title">Shortcuts</h2></div>
+        <div class="web-panel-actions">
+          <button class="btn" id="web-sc-reset" type="button" hidden>Reset</button>
+          <button class="btn" id="web-sc-edit" type="button" aria-pressed="false">Edit</button>
+        </div>
+      </div>
+      <div class="web-tiles" id="web-tiles"></div>
+      <form class="web-add" id="web-sc-form" hidden>
+        <label for="web-sc-name">Name</label><input id="web-sc-name" type="text" placeholder="Desmos" maxlength="40">
+        <label for="web-sc-url">Address</label><input id="web-sc-url" type="text" placeholder="desmos.com" spellcheck="false" autocapitalize="off" required>
+        <button class="btn btn-primary" type="submit">Add shortcut</button>
+        <button class="btn" id="web-sc-cancel" type="button">Cancel</button>
+      </form>
+    </section>
+
+    <div class="web-cols">
+      <section class="web-panel" aria-labelledby="web-bm-title">
+        <div class="shelf-head"><div><h2 id="web-bm-title">Bookmarks</h2></div></div>
+        <ul class="web-list" id="web-bookmarks"></ul>
+        <p class="side-empty" id="web-bm-empty">Type an address above and press the star to save it here.</p>
+      </section>
+      <section class="web-panel" aria-labelledby="web-hist-title">
+        <div class="shelf-head">
+          <div><h2 id="web-hist-title">History</h2></div>
+          <button class="btn" id="web-hist-clear" type="button" hidden>Clear history</button>
+        </div>
+        <ul class="web-list" id="web-history"></ul>
+        <p class="side-empty" id="web-hist-empty">Sites and searches you open from here show up in this list. It stays in this browser.</p>
+      </section>
+    </div>
+  </div>
+</section>
 
 <section id="player" class="player" hidden aria-label="Now playing">
   <div class="pbar">
@@ -216,5 +277,6 @@
 <script src="assets/meta.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/saves.js"></script>
+<script src="assets/web.js"></script>
 </body>
 </html>
