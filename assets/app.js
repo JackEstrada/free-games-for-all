@@ -14,14 +14,14 @@
     "vex-5", "monkey-mart", "big-tower-tiny-square", "drift-boss", "snow-rider-3d", "learn-to-fly-2", "learn-to-fly-3", "fruit-ninja", "rooftop-snipers",
     "paper-io-2", "age-of-war", "the-worlds-hardest-game", "super-mario-63", "2048", "celeste-classic", "idle-breakout",
     "gun-mayhem-2", "riddle-school", "duck-life-4", "super-smash-flash", "the-impossible-quiz", "bad-ice-cream",
-    "tiny-fishing", "fancy-pants-adventure", "basketball-stars", "qwop", "one-trick-mage", "portal-flash", "bloxorz",
-    "dino", "little-alchemy", "red-ball-4", "motherload", "pandemic-2", "just-one-boss", "tag"
+    "tiny-fishing", "fancy-pants-adventure", "basketball-stars", "qwop", "level-devil", "portal-flash", "bloxorz",
+    "dino", "little-alchemy", "red-ball-4", "motherload", "crossy-road", "just-one-boss", "tag"
   ];
   var rank = {};
   GAMES.forEach(function (g, i) { rank[g.id] = 1000 + i; });
   FEATURED.forEach(function (id, i) { if (byId[id]) rank[id] = i; });
   // Games whose cover is a sponsor splash screen don't make a good "Today's pick".
-  var NO_PICK = ["pandemic-2", "portal-flash", "mario-kart-flash", "paper-io-2", "duck-life-4"];
+  var NO_PICK = ["portal-flash", "mario-kart-flash", "paper-io-2", "duck-life-4"];
   var PICK_POOL = FEATURED.slice(0, 40).filter(function (id) { return byId[id] && NO_PICK.indexOf(id) === -1; });
 
   var CATS = ["Platformer", "Arcade", "Action", "Adventure", "Puzzle", "Strategy", "Racing", "Sports", "2 Player", "Idle", "Simulation", "Board", "Sandbox"];
