@@ -133,8 +133,9 @@
         <ul class="web-suggest" id="web-suggest" role="listbox" hidden></ul>
       </form>
       <div class="web-opts">
-        <label class="web-check" for="web-newtab"><input type="checkbox" id="web-newtab" checked> Open in a new tab</label>
-        <span class="web-hint">Searches use DuckDuckGo. Sites open in your browser, so they work like normal.</span>
+        <label class="web-check" for="web-newtab"><input type="checkbox" id="web-newtab"> Open sites in a separate browser tab</label>
+        <span class="web-hint">Sites open right here. A few big sites refuse to be shown inside other pages; those get a one-click button instead.</span>
+        <button class="btn" id="web-resume" type="button" hidden></button>
       </div>
     </div>
 
@@ -170,6 +171,29 @@
         <p class="side-empty" id="web-hist-empty">Sites and searches you open from here show up in this list. It stays in this browser.</p>
       </section>
     </div>
+  </div>
+
+  <div class="web-view" id="web-view" hidden>
+    <div class="wv-tabs" id="wv-tabs" role="tablist" aria-label="Open pages"></div>
+    <form class="wv-bar" id="wv-form" autocomplete="off" role="search">
+      <button class="icon-btn" id="wv-back" type="button" aria-label="Back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="icon-btn" id="wv-fwd" type="button" aria-label="Forward" title="Forward"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="icon-btn" id="wv-reload" type="button" aria-label="Reload" title="Reload"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg></button>
+      <button class="icon-btn hide-sm" id="wv-home" type="button" aria-label="Web home" title="Web home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+      <div class="wv-addr">
+        <label class="sr-only" for="wv-q">Address or search</label>
+        <input id="wv-q" type="text" inputmode="search" placeholder="Search or type a URL" spellcheck="false" autocapitalize="off" enterkeyhint="go">
+        <button class="icon-btn web-star" id="wv-star" type="button" aria-label="Bookmark this page" title="Bookmark"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
+      </div>
+      <a class="icon-btn" id="wv-out" href="#" target="_blank" rel="noopener noreferrer" aria-label="Open in a new browser tab" title="Open in a new browser tab"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+      <button class="icon-btn hide-sm" id="wv-full" type="button" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </form>
+    <div class="wv-note" id="wv-note" hidden>
+      <span id="wv-note-text">Blank, or says it refused to connect? That site doesn't allow other pages to show it.</span>
+      <a id="wv-note-out" href="#" target="_blank" rel="noopener noreferrer">Open it in a new tab</a>
+      <button class="icon-btn" id="wv-note-x" type="button" aria-label="Hide this note"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="wv-body" id="wv-body"></div>
   </div>
 </section>
 

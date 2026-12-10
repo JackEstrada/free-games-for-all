@@ -2,6 +2,8 @@
 
 One site with 137 browser games: 20 games from the original Free Games For All Google Sites, 51 popular HTML5 games, and 65 classic Flash games that run through a self-hosted copy of [Ruffle](https://ruffle.rs), plus Dragon Ball Devolution, which opens on its creator's site so it's always the newest version.
 
+The **Web** page (`#browse`) is a small browser inside the arcade: tabs, back/forward, one bar for addresses and searches, shortcuts, bookmarks and history. Sites load directly in in-page tabs (no proxy). Sites that refuse to be framed (Google, YouTube's main site, GitHub, etc.) show a button to open them in a real tab; YouTube video, Scratch project and Google Docs links are switched to their embeddable forms. Searches show DuckDuckGo instant answers and Wikipedia results in the page, with a link to DuckDuckGo's full results.
+
 ## What's here
 
 | Path | What it is |
