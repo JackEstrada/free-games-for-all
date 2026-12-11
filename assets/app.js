@@ -638,6 +638,11 @@
     prof.plays[g.id] = (prof.plays[g.id] || 0) + 1;
     prof.last[g.id] = Date.now();
     save();
+    if (window.FGFAStats) window.FGFAStats.game(g.id, function (n) {
+      if (current !== g) return;
+      var f = h("span", "fact", n === 1 ? "1 player" : window.FGFAStats.fmt(n) + " players");
+      $("p-facts").appendChild(f);
+    });
     startTimer();
     setTimeout(checkBadges, 1200);
   }

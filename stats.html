@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15111f">
+<title>Play counts · Free Games For All</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .st { max-width: 980px; margin: 0 auto; padding: 24px var(--gutter-r) 60px var(--gutter); display: flex; flex-direction: column; gap: 20px; }
+  .st-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .st-top h1 { margin: 0; font: 28px/1.1 var(--display); flex: 1; min-width: 200px; }
+  .st-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .st-card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .st-card b { display: block; font: 700 30px var(--mono); color: var(--amber); }
+  .st-card span { color: var(--muted); font-size: 13.5px; }
+  .st-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+  .st-bar .btn { height: 34px; font-size: 14px; }
+  .st-bar .btn[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); }
+  .st-note { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .st-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .st-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 140px 64px; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); }
+  .st-row img { width: 64px; height: 40px; object-fit: cover; border-radius: 6px; background: var(--bg-3); }
+  .st-row a { color: inherit; text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-row a:hover { color: var(--amber); }
+  .st-row small { display: block; color: var(--muted); font-size: 12px; }
+  .st-meter { height: 8px; border-radius: 99px; background: var(--bg-3); overflow: hidden; }
+  .st-meter i { display: block; height: 100%; background: var(--teal); border-radius: 99px; transition: width .4s ease; }
+  .st-n { font: 700 16px var(--mono); text-align: right; }
+  .st-row.zero { border-color: color-mix(in srgb, var(--pink) 45%, var(--line)); }
+  .st-row.zero .st-n { color: var(--pink); }
+  .st-row.wait .st-n { color: var(--muted); }
+  @media (max-width: 560px) { .st-row { grid-template-columns: 52px minmax(0, 1fr) 52px; } .st-row img { width: 52px; height: 34px; } .st-meter { display: none; } }
+</style>
+</head>
+<body>
+<main class="st">
+  <div class="st-top">
+    <a class="icon-btn" href="./" aria-label="Back to the games" title="All games"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1>Play counts</h1>
+  </div>
+  <div class="st-cards">
+    <div class="st-card"><b id="s-visitors">–</b><span>visitors</span></div>
+    <div class="st-card"><b id="s-players">–</b><span>game players, all games added up</span></div>
+    <div class="st-card"><b id="s-zero">–</b><span>games nobody has played yet</span></div>
+  </div>
+  <p class="st-note">Each browser counts once: once as a visitor, and once for each game it opens. Counting started on December 11, 2026, so games added before then start from zero too. Numbers load slowly on purpose, because the free counting service allows about 30 lookups every 10 seconds.</p>
+  <div class="st-bar">
+    <button class="btn" id="f-all" type="button" aria-pressed="true">All games</button>
+    <button class="btn" id="f-zero" type="button" aria-pressed="false">No players yet</button>
+    <button class="btn" id="f-low" type="button" aria-pressed="false">Fewest 20</button>
+    <span id="status" role="status">Loading…</span>
+  </div>
+  <ol class="st-list" id="list"></ol>
+</main>
+<script src="assets/catalog.js"></script>
+<script src="assets/stats.js"></script>
+<script>
+(function () {
+  "use strict";
+  var games = window.CATALOG.slice(), counts = {}, done = 0, filter = "all";
+  var CACHE = "fgfa:statsCache", list = document.getElementById("list");
+  try { var c = JSON.parse(sessionStorage.getItem(CACHE)); if (c && Date.now() - c.t < 10 * 60 * 1000) counts = c.counts; } catch (e) {}
+
+  function row(g) {
+    var li = document.createElement("li"); li.className = "st-row wait"; li.id = "r-" + g.id;
+    var img = new Image(); img.alt = ""; img.loading = "lazy"; img.src = "thumbs/" + g.id + ".webp";
+    var t = document.createElement("div");
+    var a = document.createElement("a"); a.href = "./#" + g.id; a.textContent = g.title;
+    var s = document.createElement("small"); s.textContent = (g.type === "flash" ? "Flash" : g.type === "link" ? "Official site" : "HTML5") + " · " + g.cat;
+    t.append(a, s);
+    var m = document.createElement("div"); m.className = "st-meter"; m.appendChild(document.createElement("i"));
+    var n = document.createElement("div"); n.className = "st-n"; n.textContent = "…";
+    li.append(img, t, m, n);
+    return li;
+  }
+  games.forEach(function (g) { list.appendChild(row(g)); });
+
+  function render() {
+    var max = 1, total = 0, zero = 0;
+    games.forEach(function (g) { var v = counts[g.id]; if (v != null) { max = Math.max(max, v); total += v; if (!v) zero++; } });
+    var sorted = games.slice().sort(function (a, b) {
+      var x = counts[a.id], y = counts[b.id];
+      if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return x - y || a.title.localeCompare(b.title);
+    });
+    var shown = 0;
+    sorted.forEach(function (g) {
+      var li = document.getElementById("r-" + g.id), v = counts[g.id];
+      if (v != null) {
+        li.className = "st-row" + (v ? "" : " zero");
+        li.querySelector(".st-n").textContent = FGFAStats.fmt(v);
+        li.querySelector(".st-meter i").style.width = (v / max * 100) + "%";
+      }
+      var vis = filter === "all" || (filter === "zero" && v === 0) || (filter === "low" && v != null && shown < 20);
+      li.hidden = !vis; if (vis) shown++;
+      list.appendChild(li);
+    });
+    document.getElementById("s-players").textContent = FGFAStats.fmt(total);
+    document.getElementById("s-zero").textContent = done < games.length ? zero + "+" : String(zero);
+    document.getElementById("status").textContent = done < games.length ? "Loading " + done + " of " + games.length + "…" : "All " + games.length + " games loaded, fewest players first.";
+  }
+
+  FGFAStats.get("visitors").then(function (v) { document.getElementById("s-visitors").textContent = FGFAStats.fmt(v); }).catch(function () {});
+
+  // About 2.5 lookups a second stays under the service's limit of 30 per 10 seconds.
+  var queue = games.filter(function (g) { if (counts[g.id] != null) { done++; return false; } return true; });
+  render();
+  (function next() {
+    var g = queue.shift();
+    if (!g) { try { sessionStorage.setItem(CACHE, JSON.stringify({ t: Date.now(), counts: counts })); } catch (e) {} render(); return; }
+    FGFAStats.get("p-" + g.id).then(function (v) { counts[g.id] = v; done++; render(); setTimeout(next, 400); })
+      .catch(function (err) {
+        if (err === 429) { queue.unshift(g); document.getElementById("status").textContent = "Waiting for the counting service…"; setTimeout(next, 10000); }
+        else { done++; render(); setTimeout(next, 400); }
+      });
+  })();
+
+  ["all", "zero", "low"].forEach(function (f) {
+    document.getElementById("f-" + f).addEventListener("click", function () {
+      filter = f;
+      ["all", "zero", "low"].forEach(function (x) { document.getElementById("f-" + x).setAttribute("aria-pressed", String(x === f)); });
+      render();
+    });
+  });
+})();
+</script>
+</body>
+</html>

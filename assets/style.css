@@ -661,3 +661,6 @@ body.playing .bg { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .wv-tab, .wv-card, .wv-answer, .wv-result { animation: none; } }
 .web-inner[hidden], #web-resume[hidden] { display: none; }
+.visits { color: var(--muted); }
+.visits b { color: var(--amber); font-family: var(--mono); }
+.visits a { color: var(--teal); }
