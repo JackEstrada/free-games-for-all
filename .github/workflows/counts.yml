@@ -1,0 +1,32 @@
+# Once an hour, copy the visitor and player counts into counts.json on the "stats" branch.
+# The site reads that one file instead of asking the counting service 129 times per visitor.
+# The "stats" branch holds only counts.json (replaced each run); the site deploys from main, so this never redeploys it.
+name: Update play counts
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: counts
+jobs:
+  counts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            assets/catalog.js
+            tools/fetch_counts.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/fetch_counts.js "$RUNNER_TEMP/counts.json"
+      - name: Publish to the stats branch
+        run: |
+          cd "$RUNNER_TEMP" && mkdir pub && cd pub && git init -q -b stats
+          cp ../counts.json .
+          git -c user.name="Free Games For All" -c user.email="noreply@users.noreply.github.com" add counts.json
+          git -c user.name="Free Games For All" -c user.email="noreply@users.noreply.github.com" commit -q -m "Update play counts"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" stats
