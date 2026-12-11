@@ -48,7 +48,7 @@
     <div class="st-card"><b id="s-players">–</b><span>game players, all games added up</span></div>
     <div class="st-card"><b id="s-zero">–</b><span>games nobody has played yet</span></div>
   </div>
-  <p class="st-note">Each browser counts once: once as a visitor, and once for each game it opens. Counting started on December 11, 2026, so games added before then start from zero too. Numbers load slowly on purpose, because the free counting service allows about 30 lookups every 10 seconds.</p>
+  <p class="st-note">Each browser counts once: once as a visitor, and once for each game it opens. Counting started on December 11, 2026, so games added before then start from zero too. The list comes from a copy of the counts that refreshes every hour, so a game you just opened can take up to an hour to show up here.</p>
   <div class="st-bar">
     <button class="btn" id="f-all" type="button" aria-pressed="true">All games</button>
     <button class="btn" id="f-zero" type="button" aria-pressed="false">No players yet</button>
@@ -105,10 +105,21 @@
     document.getElementById("status").textContent = done < games.length ? "Loading " + done + " of " + games.length + "…" : "All " + games.length + " games loaded, fewest players first.";
   }
 
-  FGFAStats.get("visitors").then(function (v) { document.getElementById("s-visitors").textContent = FGFAStats.fmt(v); }).catch(function () {});
 
-  // About 2.5 lookups a second stays under the service's limit of 30 per 10 seconds.
-  var queue = games.filter(function (g) { if (counts[g.id] != null) { done++; return false; } return true; });
+  // Prefer the hourly snapshot (one request). Without it, look each game up live at about
+  // 2.5 lookups a second, under the service's limit of 30 per 10 seconds.
+  var queue;
+  FGFAStats.snapshot().then(function (d) {
+    counts = d.players; done = games.length;
+    games.forEach(function (g) { if (counts[g.id] == null) counts[g.id] = 0; });
+    document.getElementById("s-visitors").textContent = FGFAStats.fmt(d.visitors || 0);
+    render();
+    var mins = Math.max(0, Math.round((Date.now() - Date.parse(d.updated)) / 60000));
+    document.getElementById("status").textContent = "Fewest players first. Updated " + (mins < 2 ? "just now" : mins < 120 ? mins + " minutes ago" : Math.round(mins / 60) + " hours ago") + "; counts refresh every hour.";
+  }).catch(live);
+  function live() {
+  FGFAStats.get("visitors").then(function (v) { document.getElementById("s-visitors").textContent = FGFAStats.fmt(v); }).catch(function () {});
+  queue = games.filter(function (g) { if (counts[g.id] != null) { done++; return false; } return true; });
   render();
   (function next() {
     var g = queue.shift();
@@ -119,6 +130,7 @@
         else { done++; render(); setTimeout(next, 400); }
       });
   })();
+  }
 
   ["all", "zero", "low"].forEach(function (f) {
     document.getElementById("f-" + f).addEventListener("click", function () {

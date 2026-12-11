@@ -30,7 +30,20 @@
   }
   function fmt(n) { return n.toLocaleString(); }
 
+  // All counts at once: a copy the site's GitHub repo refreshes every hour (see .github/workflows/counts.yml),
+  // so a page load is one request, not one per game.
+  var SNAP = "https://raw.githubusercontent.com/JackEstrada/free-games-for-all/stats/counts.json", snapP = null;
+  function snapshot() {
+    if (snapP) return snapP;
+    try { var c = JSON.parse(sessionStorage.getItem("fgfa:counts")); if (c && Date.now() - c.t < 10 * 60 * 1000) return (snapP = Promise.resolve(c.d)); } catch (e) {}
+    snapP = fetch(SNAP, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      .then(function (d) { if (!d || typeof d.players !== "object") throw 0; try { sessionStorage.setItem("fgfa:counts", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {} return d; });
+    snapP.catch(function () { snapP = null; });
+    return snapP;
+  }
+
   window.FGFAStats = {
+    snapshot: snapshot,
     game: function (id, cb) { count("p-" + id, cb); },
     get: get,
     fmt: fmt

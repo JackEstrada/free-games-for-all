@@ -94,6 +94,10 @@
     };
     return img;
   }
+  // Players per game, from the hourly counts snapshot (assets/stats.js). Null until it loads.
+  var PLAYERS = null;
+  function fmtCount(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
+
   function card(g) {
     var art = h("article", "card");
     art.style.setProperty("--tint", (META[g.id] && META[g.id].tint) || "#2c2448");
@@ -107,6 +111,12 @@
     meta.appendChild(h("span", null, g.cat));
     meta.appendChild(h("span", "badge " + (g.type === "flash" ? "badge-flash" : g.type === "link" ? "badge-link" : "badge-html"), typeLabel(g)));
     if (coarse && needsKeyboard(g)) meta.appendChild(h("span", "badge badge-keys", "Keyboard"));
+    if (PLAYERS) {
+      var pn = PLAYERS[g.id] || 0, pc = h("span", "players", fmtCount(pn));
+      pc.title = pn === 1 ? "1 person has played this" : pn.toLocaleString() + " people have played this";
+      pc.setAttribute("aria-label", pc.title);
+      th.appendChild(pc);
+    }
     body.appendChild(meta);
     a.appendChild(th); a.appendChild(body);
     var fav = h("button", "fav"); fav.type = "button";
@@ -166,6 +176,7 @@
       featured: function (a, b) { return rank[a.id] - rank[b.id]; },
       az: function (a, b) { return a.title.localeCompare(b.title); },
       recent: function (a, b) { return (prof.last[b.id] || 0) - (prof.last[a.id] || 0) || rank[a.id] - rank[b.id]; },
+      popular: function (a, b) { var P = PLAYERS || {}; return (P[b.id] || 0) - (P[a.id] || 0) || rank[a.id] - rank[b.id]; },
       most: function (a, b) { return (prof.plays[b.id] || 0) - (prof.plays[a.id] || 0) || rank[a.id] - rank[b.id]; }
     }[state.sort] || function () { return 0; };
     list.sort(function (a, b) { return q ? (score(b, q) - score(a, q)) || cmp(a, b) : cmp(a, b); });
@@ -786,6 +797,16 @@
   document.addEventListener("fullscreenchange", function () { layout(); focusGame(); });
   window.addEventListener("resize", layout);
   window.addEventListener("hashchange", route);
+  // Player counts load after the page; redraw the cards once they arrive.
+  function loadPlayers() {
+    if (!window.FGFAStats) return;
+    window.FGFAStats.snapshot().then(function (d) {
+      PLAYERS = d.players;
+      if (!current && !$("lobby").hidden) { renderGrid(); renderShelves(); }
+    }).catch(function () {});
+  }
+  // stats.js loads after this file, so wait for the page to finish parsing.
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadPlayers); else loadPlayers();
   document.addEventListener("keydown", function (e) {
     var t = e.target;
     var typing = isTyping(t);
