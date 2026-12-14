@@ -1,10 +1,12 @@
-# Once an hour, copy the visitor and player counts into counts.json on the "stats" branch.
+# Every 10 minutes, copy the visitor and player counts into counts.json on the "stats" branch.
+# GitHub runs schedules on a best-effort basis and skips many runs on quiet repos, so asking
+# often keeps the copy reasonably fresh; the play counts page also refreshes to live numbers.
 # The site reads that one file instead of asking the counting service 129 times per visitor.
 # The "stats" branch holds only counts.json (replaced each run); the site deploys from main, so this never redeploys it.
 name: Update play counts
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "7/10 * * * *"
   workflow_dispatch:
 permissions:
   contents: write

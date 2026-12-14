@@ -30,7 +30,7 @@
   }
   function fmt(n) { return n.toLocaleString(); }
 
-  // All counts at once: a copy the site's GitHub repo refreshes every hour (see .github/workflows/counts.yml),
+  // All counts at once: a copy the site's GitHub repo refreshes every 10 minutes or so (see .github/workflows/counts.yml),
   // so a page load is one request, not one per game.
   var SNAP = "https://raw.githubusercontent.com/JackEstrada/free-games-for-all/stats/counts.json", snapP = null;
   function snapshot() {
