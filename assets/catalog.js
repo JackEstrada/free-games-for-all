@@ -1,7 +1,8 @@
 /* Game catalog.
  * To add a game: drop the file in games/ (single-file HTML) or flash/ (SWF), then add one entry here.
  *   id        unique, lowercase-with-dashes; also the file name and the #link to the game
- *   type      "html" (games/<id>.html) or "flash" (flash/<id>.swf, run by Ruffle)
+ *   type      "html" (games/<id>.html), "flash" (flash/<id>.swf, run by Ruffle) or "link" (an official site;
+ *             add embed: true when that site allows being shown inside the player, otherwise it opens in a new tab)
  *   cat       one main category, used by the filter chips
  *   input     "keys", "mouse" or "both"; keyboard-only games get a note on phones
  *   aspect    width/height of the game screen; leave out to let the game fill the space
@@ -402,16 +403,13 @@ window.CATALOG = [
     blurb: "The long-running Dragon Ball fan fighting game, with hundreds of fighters and forms, story sagas through GT and Super, and two-player battles. Played on its creator's site, so it's always the latest version.",
     siteNote: "Dragon Ball Devolution is updated often, and its newest version (with online mode and every new fighter) only runs on its creator's site. It opens in a new tab.",
     controls: [["Arrows", "Move and fly"], ["X / C", "Attack"], ["Space", "Special"], ["Esc", "Pause"]] },
-  { id: "super-smash-flash-2", title: "Super Smash Flash 2", type: "link", link: "https://www.supersmashflash.com/", cat: "2 Player", input: "keys", by: "McLeodGaming", series: "Super Smash Flash",
-    blurb: "The full fan-made platform fighter, with dozens of fighters and stages, items, online play, and up to four players on one keyboard.",
-    siteNote: "Super Smash Flash 2's developers only allow it on their official site, so it opens there in a new tab. The current version is a free download for Windows, Mac and Linux.",
+  { id: "super-smash-flash-2", title: "Super Smash Flash 2", type: "link", embed: true, link: "https://www.supersmashflash.com/play/ssf2/", cat: "2 Player", input: "keys", by: "McLeodGaming", series: "Super Smash Flash",
+    blurb: "The full fan-made platform fighter (Beta 1.4), with dozens of fighters and stages, items, and up to four players on one keyboard. It runs from its official site, right here in the arcade; the first load takes a minute, and you may need to scroll down a little to reach the game.",
     controls: [["Mouse", "Menus"], ["Options → Controls", "See or change every player's keys"]] },
-  { id: "minecraft-classic", title: "Minecraft Classic", type: "link", link: "https://classic.minecraft.net/", cat: "Sandbox", input: "both", by: "Mojang",
+  { id: "minecraft-classic", title: "Minecraft Classic", type: "link", embed: true, link: "https://classic.minecraft.net/", cat: "Sandbox", input: "both", by: "Mojang",
     blurb: "Mojang's free browser version of the original 2009 Minecraft: 32 blocks, creative building, and multiplayer with a shareable link.",
-    siteNote: "Minecraft Classic is Mojang's own free release and runs on its official site. It opens in a new tab.",
     controls: [["W A S D", "Move"], ["Space", "Jump"], ["Mouse", "Look, break and place"], ["B", "Blocks"], ["T", "Chat"]] },
-  { id: "smash-karts", title: "Smash Karts", type: "link", link: "https://smashkarts.io/", cat: "Racing", input: "keys", by: "Tall Team",
+  { id: "smash-karts", title: "Smash Karts", type: "link", embed: true, link: "https://smashkarts.io/", cat: "Racing", input: "keys", by: "Tall Team",
     blurb: "Online kart battles: drive, grab weapon boxes and blow up the other players. Make a private room to play with friends.",
-    siteNote: "Smash Karts is online-only and runs on its makers' servers, so it opens on the official site in a new tab.",
     controls: [["W A S D / arrows", "Drive"], ["Space", "Fire"], ["Shift", "Drift"]] },
 ];

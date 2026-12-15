@@ -567,7 +567,8 @@
     var box = $("frame-box");
     if (frame) { frame.remove(); frame = null; }
     if (launch) { launch.remove(); launch = null; }
-    if (current.type === "link") { showLaunch(box); return; }
+    // Official sites that allow it ("embed": true) run right here in the player; the rest open in a new tab.
+    if (current.type === "link" && !current.embed) { showLaunch(box); return; }
     $("loading").hidden = false;
     $("loading-text").textContent = "Loading " + current.title;
     var m = META[current.id];
@@ -593,7 +594,7 @@
     var facts = $("p-facts");
     facts.replaceChildren();
     facts.appendChild(h("span", "fact", g.cat));
-    facts.appendChild(h("span", "fact", g.type === "flash" ? "Flash, runs with Ruffle" : g.type === "link" ? "Plays on the creator's site" : "HTML5"));
+    facts.appendChild(h("span", "fact", g.type === "flash" ? "Flash, runs with Ruffle" : g.type === "link" ? (g.embed ? "Runs from the official site" : "Plays on the creator's site") : "HTML5"));
     var m = META[g.id];
     if (m && m.size) facts.appendChild(h("span", "fact", fmtSize(m.size)));
     if (needsKeyboard(g)) facts.appendChild(h("span", "fact" + (coarse ? " warn" : ""), coarse ? "Needs a keyboard" : "Keyboard"));
