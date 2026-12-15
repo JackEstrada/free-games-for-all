@@ -107,10 +107,12 @@
 
   // Show the saved snapshot right away (one request), then replace it with live numbers, looked up one
   // game at a time at about 2.5 lookups a second, under the service's limit of 30 per 10 seconds.
-  var liveDone = 0, liveAt = 0;
+  var liveDone = 0, liveAt = 0, offline = false, snapAt = 0;
   function status(text) { document.getElementById("status").textContent = text; }
+  function ago(t) { var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 2 ? "just now" : m < 120 ? m + " minutes ago" : Math.round(m / 60) + " hours ago"; }
   function liveStatus() {
-    if (liveDone < games.length) status("Updating to live counts: " + liveDone + " of " + games.length + "…");
+    if (offline) status("The counting service isn't answering right now, so these are the saved counts" + (snapAt ? " from " + ago(snapAt) : "") + ". Reload later for live numbers.");
+    else if (liveDone < games.length) status("Updating to live counts: " + liveDone + " of " + games.length + "…");
     else status("Live counts as of " + new Date(liveAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ", fewest players first.");
   }
   var cached = null;
@@ -122,7 +124,7 @@
   } else {
     FGFAStats.snapshot().then(function (d) {
       if (liveDone) return;
-      counts = Object.assign({}, d.players); done = games.length;
+      counts = Object.assign({}, d.players); done = games.length; snapAt = Date.parse(d.updated) || 0;
       games.forEach(function (g) { if (counts[g.id] == null) counts[g.id] = 0; });
       document.getElementById("s-visitors").textContent = FGFAStats.fmt(d.visitors || 0);
       render(); liveStatus();
@@ -130,23 +132,26 @@
     live();
   }
   function live() {
-    var visitors = null;
-    FGFAStats.get("visitors").then(function (v) { visitors = v; document.getElementById("s-visitors").textContent = FGFAStats.fmt(v); }).catch(function () {});
+    // Check the service answers before looking up all the games; if it's down, keep the saved counts.
+    var visitors = null, misses = 0;
+    FGFAStats.get("visitors").then(function (v) { visitors = v; document.getElementById("s-visitors").textContent = FGFAStats.fmt(v); next(); })
+      .catch(function () { offline = true; render(); });
     var queue = games.slice();
-    (function next() {
+    function next() {
       var g = queue.shift();
       if (!g) {
         liveAt = Date.now();
         try { sessionStorage.setItem(CACHE, JSON.stringify({ t: liveAt, counts: counts, visitors: visitors })); } catch (e) {}
         render(); liveStatus(); return;
       }
-      FGFAStats.get("p-" + g.id).then(function (v) { counts[g.id] = v; step(); })
+      FGFAStats.get("p-" + g.id).then(function (v) { misses = 0; counts[g.id] = v; step(); })
         .catch(function (err) {
           if (err === 429) { queue.unshift(g); status("Waiting a few seconds for the counting service…"); setTimeout(next, 10000); return; }
+          if (++misses >= 3) { offline = true; render(); return; }
           step();
         });
       function step() { liveDone++; done = Math.max(done, liveDone); render(); liveStatus(); setTimeout(next, 400); }
-    })();
+    }
   }
 
   ["all", "zero", "low"].forEach(function (f) {

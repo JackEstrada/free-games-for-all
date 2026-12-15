@@ -15,16 +15,24 @@
   function flags() { try { return JSON.parse(localStorage.getItem(FLAGS)) || {}; } catch (e) { return {}; } }
   function setFlag(k) { try { var f = flags(); f[k] = 1; localStorage.setItem(FLAGS, JSON.stringify(f)); } catch (e) {} }
 
-  // Adds one the first time this browser does something, otherwise just reads. Calls back with the number.
+  // The counting service is free and sometimes down or slow; give up after a few seconds instead of hanging.
+  function abacus(url) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = ctl && setTimeout(function () { ctl.abort(); }, 7000);
+    return fetch(url, ctl ? { signal: ctl.signal } : undefined).finally(function () { clearTimeout(t); });
+  }
+
+  // Adds one the first time this browser does something, otherwise just reads. Calls back with the number,
+  // or with nothing if the service can't be reached (the visit is then counted on a later page load).
   function count(key, cb) {
     var first = !local && !flags()[key];
-    fetch(API + (first ? "/hit/" : "/get/") + NS + "/" + key)
+    abacus(API + (first ? "/hit/" : "/get/") + NS + "/" + key)
       .then(function (r) { if (r.status === 404) return { value: 0 }; if (!r.ok) throw 0; return r.json(); })
       .then(function (d) { if (first) setFlag(key); if (cb && typeof d.value === "number") cb(d.value); })
-      .catch(function () {});
+      .catch(function () { if (cb) cb(null); });
   }
   function get(key) {
-    return fetch(API + "/get/" + NS + "/" + key)
+    return abacus(API + "/get/" + NS + "/" + key)
       .then(function (r) { if (r.status === 404) return { value: 0 }; if (!r.ok) throw r.status; return r.json(); })
       .then(function (d) { return d.value; });
   }
@@ -44,21 +52,24 @@
 
   window.FGFAStats = {
     snapshot: snapshot,
-    game: function (id, cb) { count("p-" + id, cb); },
+    game: function (id, cb) { count("p-" + id, function (n) { if (n != null) cb(n); }); },
     get: get,
     fmt: fmt
   };
 
+  // Footer line on the main page. The link to the play counts page always shows; the number comes live
+  // from the counting service, or from the saved copy when the service is down.
   function boot() {
     var el = document.getElementById("visits");
     if (!el) return;
+    var num = document.createElement("b"), label = document.createElement("span"), a = document.createElement("a");
+    num.textContent = "…"; label.textContent = " visitors · ";
+    a.href = "stats.html"; a.textContent = "Visitors and play counts";
+    el.replaceChildren(num, label, a); el.hidden = false;
+    function show(n, saved) { num.textContent = fmt(n); label.textContent = (n === 1 ? " visitor" : " visitors") + (saved ? " (saved count)" : " so far") + " · "; }
     count("visitors", function (n) {
-      el.replaceChildren();
-      var b = document.createElement("b"); b.textContent = fmt(n);
-      el.append(b, n === 1 ? " visitor so far · " : " visitors so far · ");
-      var a = document.createElement("a"); a.href = "stats.html"; a.textContent = "See who plays what";
-      el.append(a);
-      el.hidden = false;
+      if (n != null) { show(n, false); return; }
+      snapshot().then(function (d) { show(d.visitors || 0, true); }).catch(function () { num.textContent = "–"; });
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
