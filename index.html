@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Free Games For All</title>
-<meta name="description" content="126 browser games in one place: Retro Bowl, Run 3, Subway Surfers, Flash classics and more. No ads, no sign-ups.">
+<meta name="description" content="110 browser games in one place: Retro Bowl, Run 3, Subway Surfers, Flash classics and more. No ads, no sign-ups.">
 <meta name="theme-color" content="#15111f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=24">
+<link rel="stylesheet" href="assets/style.css?v=25">
 </head>
 <body>
 <header class="top">
@@ -57,7 +57,7 @@
     <article class="feature" id="feature">
       <a class="feature-art" id="feature-art" href="#" tabindex="-1" aria-hidden="true"><span class="screen"><img id="feature-img" alt=""></span></a>
       <div class="feature-copy">
-        <p class="eyebrow">Today's pick</p>
+        <p class="eyebrow" id="feature-eyebrow">Today's pick</p>
         <h1 id="feature-title">Free Games For All</h1>
         <p class="feature-by" id="feature-by"></p>
         <p class="feature-blurb" id="feature-blurb"></p>
@@ -312,6 +312,11 @@
   </ol>
 </dialog>
 
+<dialog class="badges owner-dialog" id="owner-dialog" aria-label="Locked">
+  <form id="owner-form" autocomplete="off"><input id="owner-key" type="password" inputmode="numeric" autocomplete="off" aria-label="Key" placeholder="∞"><button class="btn" type="submit">Enter</button></form>
+  <p class="vault-msg" id="owner-msg" role="status"></p>
+</dialog>
+
 <dialog class="badges saves" id="saves" aria-labelledby="saves-title">
   <div class="badges-head">
     <div>
@@ -339,12 +344,13 @@
 
 <div class="bg" aria-hidden="true"><i class="carpet"></i><i class="carpet lit"></i><span></span><span></span><span></span></div>
 
-<script src="assets/catalog.js?v=24"></script>
-<script src="assets/meta.js?v=24"></script>
-<script src="assets/app.js?v=24"></script>
-<script src="assets/saves.js?v=24"></script>
-<script src="assets/web.js?v=24"></script>
-<script src="assets/stats.js?v=24"></script>
-<script src="assets/vault.js?v=24"></script>
+<script src="assets/catalog.js?v=25"></script>
+<script src="assets/meta.js?v=25"></script>
+<script src="assets/app.js?v=25"></script>
+<script src="assets/saves.js?v=25"></script>
+<script src="assets/web.js?v=25"></script>
+<script src="assets/stats.js?v=25"></script>
+<script src="assets/vault.js?v=25"></script>
+<script src="assets/energy.js?v=25"></script>
 </body>
 </html>

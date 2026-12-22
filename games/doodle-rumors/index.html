@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doodle Rumors</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@500;700&family=Patrick+Hand&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section class="screen home" id="s-home">
+    <h1 class="title"><span>Doodle</span><span>Rumors</span></h1>
+    <p class="lead">Write something weird. A friend draws it. Someone else guesses what that was. Watch it fall apart.</p>
+    <div class="sheet">
+      <label for="name">Your name</label>
+      <input id="name" maxlength="14" autocomplete="off" placeholder="What do your friends call you?">
+      <div class="two">
+        <form id="join-form"><label for="code">Have a room code?</label><div class="row"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"><button class="b" type="submit" disabled>Join</button></div></form>
+        <div><span class="lab">Starting a game?</span><button class="b main" id="create" type="button" disabled>Make a room</button></div>
+      </div>
+      <p class="err" id="home-err" role="alert"></p>
+    </div>
+    <p class="fine">2 to 10 players, best with 4 or more. Only play with people you know: players' devices connect straight to each other, and nothing you draw is stored anywhere.</p>
+  </section>
+
+  <section class="screen" id="s-lobby" hidden>
+    <div class="sheet lobby">
+      <div class="codebox"><span class="lab">Room code</span><b id="room-code"></b><button class="b small" id="copy" type="button">Copy invite link</button></div>
+      <h2 id="lobby-count"></h2>
+      <ul class="players" id="players"></ul>
+      <div id="host-tools"><label for="speed">Time per turn</label>
+        <select id="speed"><option value="fast">Quick</option><option value="normal" selected>Normal</option><option value="slow">Relaxed</option><option value="off">No timer</option></select>
+        <button class="b main" id="start" type="button">Start</button></div>
+      <p class="wait" id="lobby-wait">Waiting for the host to start…</p>
+      <button class="link" id="leave" type="button">Leave room</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-turn" hidden>
+    <header class="bar"><span id="turn-step"></span><div class="time" id="time"><i></i><b></b></div><span id="turn-done"></span></header>
+    <form class="sheet write" id="write"><p class="lab" id="write-lab"></p><canvas id="look" width="800" height="500"></canvas>
+      <textarea id="text" maxlength="110" rows="2"></textarea>
+      <div class="row"><button class="b small" id="idea" type="button">Give me an idea</button><button class="b main" type="submit">Done</button></div></form>
+    <div class="sheet draw" id="draw">
+      <p class="prompt"><span class="lab">Draw this</span><b id="draw-prompt"></b></p>
+      <canvas id="pad" width="800" height="500" aria-label="Drawing area"></canvas>
+      <div class="tools"><div class="colors" id="colors"></div><div class="sizes" id="sizes"></div>
+        <button class="b small" id="fill" type="button" aria-pressed="false">Fill</button><button class="b small" id="undo" type="button">Undo</button><button class="b small" id="clear" type="button">Clear</button><button class="b main" id="draw-done" type="button">Done</button></div>
+    </div>
+    <div class="sheet waiting" id="waiting"><h2>Passed it on!</h2><p id="waiting-text"></p></div>
+  </section>
+
+  <section class="screen" id="s-show" hidden>
+    <header class="bar"><span id="show-title"></span><span id="show-count"></span></header>
+    <div class="book" id="book" aria-live="polite"></div>
+    <footer class="show-bar"><div class="react" id="react"></div><button class="b small" id="save" type="button">Save picture</button><button class="b main" id="next" type="button">Next</button><span class="wait" id="show-wait"></span></footer>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="peerjs.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

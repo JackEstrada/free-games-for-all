@@ -827,3 +827,39 @@ body.playing .bg { display: none; }
 .vault-reveal b { font: min(46vh, 320px)/1 var(--display); color: var(--amber); text-shadow: 0 0 60px color-mix(in srgb, var(--amber) 70%, transparent); animation: wv-pop .4s ease-out; }
 .vault-reveal p { margin: 0; font-size: 18px; }
 .result-line.found { color: var(--amber); font-weight: 700; font-size: 16px; }
+
+/* ---------- Level Infinity ---------- */
+#owner-form { display: flex; gap: 10px; }
+#owner-key { flex: 1; min-width: 0; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #0c0914; color: var(--fg); text-align: center; font: 700 18px var(--mono); letter-spacing: .12em; }
+.infinite .pg-level, .infinite .level-num {
+  font-family: "Segoe UI", system-ui, sans-serif; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  background: conic-gradient(from var(--spin, 0deg), #ff4d6d, #ffb547, #f4f06a, #4de2cf, #6cb8ff, #b18cff, #ff4d6d); box-shadow: 0 0 26px -2px #b18cff;
+}
+.infinite .pg-level { font-size: 40px; line-height: 1; } .infinite .level-num { font-size: 21px; line-height: 1; }
+.infinite #pg-fill, .infinite #level-fill, .infinite #xp-fill { background: linear-gradient(90deg, #ff4d6d, #ffb547, #f4f06a, #4de2cf, #6cb8ff, #b18cff); }
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes infinitySpin { to { --spin: 360deg; } }
+@media (prefers-reduced-motion: no-preference) { .infinite .pg-level, .infinite .level-num { animation: infinitySpin 6s linear infinite; } }
+
+/* ---------- Level badge power tiers (lightning is drawn by energy.js) ---------- */
+.side { position: relative; }
+.energy { position: absolute; left: -60px; top: -60px; pointer-events: none; z-index: 3; max-width: none; }
+.pg-level { position: relative; z-index: 1; transition: box-shadow .4s ease; }
+.pg-level[data-tier="2"] { box-shadow: 0 0 22px var(--amber), inset 0 0 12px #fff6; }
+.pg-level[data-tier="3"], .level[data-tier="3"] .level-num { --c: #6fe0ff; }
+.pg-level[data-tier="4"], .level[data-tier="4"] .level-num { --c: #57b6ff; }
+.pg-level[data-tier="5"], .level[data-tier="5"] .level-num { --c: #a583ff; }
+.pg-level[data-tier="6"], .level[data-tier="6"] .level-num { --c: #ff74d4; }
+.pg-level[data-tier="7"], .level[data-tier="7"] .level-num { --c: #bff4ff; }
+.pg-level:is([data-tier="3"], [data-tier="4"], [data-tier="5"], [data-tier="6"], [data-tier="7"]), .level:is([data-tier="3"], [data-tier="4"], [data-tier="5"], [data-tier="6"], [data-tier="7"]) .level-num {
+  background: radial-gradient(circle at 35% 28%, #fff, var(--c) 58%, color-mix(in srgb, var(--c) 55%, #1a1040)); color: #140a2e; box-shadow: 0 0 20px -1px var(--c), inset 0 0 10px #fff9;
+}
+.pg-level[data-tier="7"] { box-shadow: 0 0 0 3px #ffe26a, 0 0 34px 4px #7fe9ff, inset 0 0 16px #fff; }
+.infinite .pg-level { transform: scale(1.12); background: radial-gradient(circle, #05020c 40%, transparent 66%), conic-gradient(from var(--spin, 0deg), #ff4d6d, #ffb547, #f4f06a, #4de2cf, #6cb8ff, #b18cff, #ff4d6d); box-shadow: 0 0 0 2px #fff, 0 0 40px 8px #8f5cff, 0 0 80px 10px #ff4d9d66; }
+@keyframes overload { 0%, 100% { translate: 0 0; } 20% { translate: -1.2px .8px; } 40% { translate: 1px -1.2px; } 60% { translate: -.8px -.8px; } 80% { translate: 1.2px 1px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pg-level[data-tier="7"] { animation: overload .22s linear infinite; }
+  .infinite .pg-level { animation: infinitySpin 2.6s linear infinite, overload .16s linear infinite; }
+  .level[data-tier="7"], .infinite .level { animation: chipCharge 2.4s ease-in-out infinite; }
+}
+@keyframes chipCharge { 50% { border-color: #9fefff; box-shadow: 0 0 18px -2px #7fe9ff; } }

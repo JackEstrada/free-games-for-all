@@ -5,6 +5,7 @@
 (function () {
   "use strict";
   var FINDS = {"keys":[6170509166133555,5],"search":[2496719872303886,3],"address":[196480539357163,0]};
+  var OWNER = "50f6256d381588252935bc127cb9492664d108000cd3e41bf7114ce5b6d332ef"; // a 20-digit key: guessing it would take longer than the universe has been around
   var LOCK = "156c2df46b6abc1abc0943a634caa5033c00f079b1f039c7f469d7f3a3a17c70", ROUNDS = 400000;
   var GUESS_KEY = "fgfa:vault", MAX_WRONG = 5, WAIT_MS = 60000;
   function $(id) { return document.getElementById(id); }
@@ -109,6 +110,24 @@
   $("vault-clues").addEventListener("click", function () { $("vault-dialog").showModal(); lamp(); });
   $("vault-close").addEventListener("click", function () { $("vault-dialog").close(); });
   $("vault-dialog").addEventListener("click", function (e) { if (e.target === this) this.close(); });
+
+  // The owner's door. It isn't part of the hunt, and nothing on the site leads to it.
+  var taps = [];
+  $("pg-level").addEventListener("click", function () {
+    var now = Date.now(); taps = taps.filter(function (t) { return now - t < 3000; }); taps.push(now);
+    if (taps.length < 7) return;
+    taps = []; $("owner-key").value = ""; $("owner-msg").textContent = ""; $("owner-dialog").showModal();
+  });
+  $("owner-key").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 20); });
+  $("owner-form").addEventListener("submit", function (e) {
+    e.preventDefault(); if (!window.crypto || !crypto.subtle) return;
+    $("owner-msg").textContent = "…";
+    slowHash($("owner-key").value).then(function (h) {
+      if (h !== OWNER) { $("owner-msg").textContent = "No."; return; }
+      $("owner-dialog").close(); window.FGFAApp.goInfinite();
+    });
+  });
+  $("owner-dialog").addEventListener("click", function (e) { if (e.target === this) this.close(); });
 
   window.FGFAVault = { search: search, address: address };
   render();

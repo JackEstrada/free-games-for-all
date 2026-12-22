@@ -8,7 +8,7 @@
 
   // Order used by "Featured" sort and for today's pick. Anything not listed follows in catalog order.
   var FEATURED = [
-    "retro-bowl", "slope", "subway-surfers", "ovo", "henry-stickmin-fleeing-the-complex", "run-3", "cookie-clicker",
+    "retro-bowl", "slope", "doodle-rumors", "subway-surfers", "ovo", "henry-stickmin-fleeing-the-complex", "run-3", "cookie-clicker",
     "tunnel-rush", "temple-run-2", "fireboy-and-watergirl", "bloons-td-5", "drive-mad", "papas-pizzeria", "moto-x3m",
     "jetpack-joyride", "full-screen-mario", "bitlife", "happy-wheels", "basket-random", "choppy-orc", "stickman-hook",
     "monkey-mart", "big-tower-tiny-square", "drift-boss", "snow-rider-3d", "learn-to-fly-2", "learn-to-fly-3", "fruit-ninja", "rooftop-snipers",
@@ -28,7 +28,7 @@
 
   // ---------- Per-browser profile ----------
   var KEY = "fgfa:v1";
-  function blankProfile() { return { favs: [], plays: {}, time: {}, last: {}, ui: {}, badges: [], vault: false }; }
+  function blankProfile() { return { favs: [], plays: {}, time: {}, last: {}, ui: {}, badges: [], vault: false, infinity: false }; }
   function loadProfile() {
     try {
       var p = JSON.parse(localStorage.getItem(KEY));
@@ -238,7 +238,7 @@
   function renderProgress() {
     var st = stats(), L = levelNow(st), got = prof.badges || [];
     $("pg-level").textContent = L.lvl;
-    $("pg-xp").textContent = L.max ? "MAX LEVEL" : L.into + " / " + L.need + " XP to level " + (L.lvl + 1);
+    $("pg-xp").textContent = prof.infinity ? "LEVEL INFINITY" : L.max ? "MAX LEVEL" : L.into + " / " + L.need + " XP to level " + (L.lvl + 1);
     $("pg-fill").style.width = Math.round(100 * L.into / L.need) + "%";
     var next = BADGES.filter(function (b) { return got.indexOf(b.id) === -1; })
       .sort(function (a, b) { return (st[b.key] / b.goal) - (st[a.key] / a.goal); })[0];
@@ -261,9 +261,13 @@
     var d = new Date(), key = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
     return key % PICK_POOL.length;
   })();
+  // The first slot belongs to the arcade's own game; the rest rotate daily.
+  var OWN_GAME = "doodle-rumors";
+  function pickAt(i) { return i === dotBase && byId[OWN_GAME] ? OWN_GAME : PICK_POOL[i % PICK_POOL.length]; }
   function renderFeature() {
-    var g = byId[PICK_POOL[pickIndex % PICK_POOL.length]];
+    var g = byId[pickAt(pickIndex)];
     if (!g) return;
+    $("feature-eyebrow").textContent = g.id === OWN_GAME ? "New: made for this site" : "Today's pick";
     $("feature-title").textContent = g.title;
     $("feature-by").textContent = [g.cat, typeLabel(g), g.by].filter(Boolean).join(" · ");
     $("feature-blurb").textContent = g.blurb;
@@ -284,7 +288,7 @@
   function renderDots() {
     var wrap = $("feature-dots"), frag = document.createDocumentFragment();
     for (var i = 0; i < DOT_COUNT; i++) {
-      var gid = PICK_POOL[(dotBase + i) % PICK_POOL.length], d = h("button", "dot");
+      var gid = pickAt(dotBase + i), d = h("button", "dot");
       d.type = "button"; d.dataset.i = i;
       d.setAttribute("role", "tab");
       d.setAttribute("aria-label", byId[gid].title); d.title = byId[gid].title;
@@ -312,7 +316,7 @@
       { id: "continue", title: "Jump back in", games: played.slice(0, 14) },
       { id: "favs", title: "Your favorites", games: prof.favs.map(function (id) { return byId[id]; }).filter(Boolean) },
       { id: "popular", title: "Most popular", games: FEATURED.slice(0, 16).map(function (id) { return byId[id]; }).filter(Boolean) },
-      { id: "friends", title: "Play with a friend", note: "Two players, one keyboard", games: pick(function (g) { return g.cat === "2 Player"; }) },
+      { id: "friends", title: "Play with a friend", note: "On one keyboard, or online with a room code", games: pick(function (g) { return g.cat === "2 Player"; }) },
       { id: "quick", title: "Quick games", note: "Jump in, play a round, jump out", games: pick(function (g) { return g.cat === "Arcade"; }) },
       { id: "platformers", title: "Platformers", games: pick(function (g) { return g.cat === "Platformer"; }).slice(0, 18) },
       { id: "idle", title: "Click, build, upgrade", games: pick(function (g) { return g.cat === "Idle" || g.cat === "Simulation"; }) },
@@ -396,11 +400,14 @@
   var MAX_LEVEL = 99;
   function levelNow(s) {
     var L = levelOf(xpOf(s));
+    if (prof.infinity) return { lvl: "∞", into: 1, need: 1, max: true };
     return prof.vault && L.lvl <= MAX_LEVEL ? { lvl: MAX_LEVEL, into: 1, need: 1, max: true } : L;
   }
   function renderLevel() {
     var L = levelNow(stats());
     $("level-num").textContent = L.lvl;
+    document.body.classList.toggle("infinite", !!prof.infinity);
+    if (prof.infinity) { $("level-label").textContent = "Level Infinity"; $("level-fill").style.width = "100%"; return L; }
     $("level-label").textContent = "Level " + L.lvl + (L.max ? ", the maximum" : ", " + L.into + " of " + L.need + " XP");
     $("level-fill").style.width = Math.round(100 * L.into / L.need) + "%";
     return L;
@@ -416,6 +423,7 @@
     }
     var L = renderLevel();
     if (!current) renderProgress();
+    if (prof.infinity) return before;
     if (L.lvl > (prof.ui.lastLevel || 1)) {
       if (prof.ui.lastLevel) { if (!fresh.length) toast("⭐ Level up! You're level " + L.lvl); confetti(); }
       prof.ui.lastLevel = L.lvl; save();
@@ -621,7 +629,7 @@
     var facts = $("p-facts");
     facts.replaceChildren();
     facts.appendChild(h("span", "fact", g.cat));
-    facts.appendChild(h("span", "fact", g.type === "flash" ? "Flash, runs with Ruffle" : g.type === "link" ? (g.embed ? "Runs from the official site" : "Plays on the creator's site") : "HTML5"));
+    facts.appendChild(h("span", "fact", g.id === OWN_GAME ? "Made for this site" : g.type === "flash" ? "Flash, runs with Ruffle" : g.type === "link" ? (g.embed ? "Runs from the official site" : "Plays on the creator's site") : "HTML5"));
     var m = META[g.id];
     if (m && m.size) facts.appendChild(h("span", "fact", fmtSize(m.size)));
     if (needsKeyboard(g)) facts.appendChild(h("span", "fact" + (coarse ? " warn" : ""), coarse ? "Needs a keyboard" : "Keyboard"));
@@ -849,6 +857,7 @@
   }
   window.FGFAApp = {
     isMax: function () { return !!prof.vault; },
+    goInfinite: function () { prof.infinity = true; save(); renderLobby(); confetti(); setTimeout(confetti, 600); setTimeout(confetti, 1200); toast("∞ Level Infinity"); },
     maxOut: function () { prof.vault = true; save(); checkBadges(); confetti(); setTimeout(confetti, 700); toast("🗝️ The vault is open. You're max level!"); }
   };
   // stats.js loads after this file, so wait for the page to finish parsing.
