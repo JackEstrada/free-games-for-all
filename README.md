@@ -1,6 +1,6 @@
 # Free Games For All
 
-One site with 130 browser games: 12 games from the original Free Games For All Google Sites, 53 popular HTML5 games, and 62 classic Flash games that run through a self-hosted copy of [Ruffle](https://ruffle.rs), plus two that run from their official sites inside the arcade player (Super Smash Flash 2, Smash Karts) and Dragon Ball Devolution, which opens on its creator's site because that site can't be shown inside other pages.
+One site with 126 browser games: 12 games from the original Free Games For All Google Sites, 50 popular HTML5 games, and 61 classic Flash games that run through a self-hosted copy of [Ruffle](https://ruffle.rs), plus two that run from their official sites inside the arcade player (Super Smash Flash 2, Smash Karts) and Dragon Ball Devolution, which opens on its creator's site because that site can't be shown inside other pages.
 
 The **Web** page (`#browse`) is a small browser inside the arcade: tabs, back/forward, one bar for addresses and searches, shortcuts, bookmarks and history. Sites load directly in in-page tabs (no proxy). Sites that refuse to be framed (Google, YouTube's main site, GitHub, etc.) show a button to open them in a real tab; YouTube video, Scratch project and Google Docs links are switched to their embeddable forms. Searches show DuckDuckGo instant answers and Wikipedia results in the page, with a link to DuckDuckGo's full results.
 

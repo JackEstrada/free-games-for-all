@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Free Games For All</title>
-<meta name="description" content="130 browser games in one place: Retro Bowl, Run 3, Subway Surfers, Flash classics and more. No ads, no sign-ups.">
+<meta name="description" content="126 browser games in one place: Retro Bowl, Run 3, Subway Surfers, Flash classics and more. No ads, no sign-ups.">
 <meta name="theme-color" content="#15111f">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -55,7 +55,7 @@
 <main id="lobby" class="lobby">
   <section class="hero" aria-label="Featured">
     <article class="feature" id="feature">
-      <a class="feature-art" id="feature-art" href="#" tabindex="-1" aria-hidden="true"><img id="feature-img" alt=""></a>
+      <a class="feature-art" id="feature-art" href="#" tabindex="-1" aria-hidden="true"><span class="screen"><img id="feature-img" alt=""></span></a>
       <div class="feature-copy">
         <p class="eyebrow">Today's pick</p>
         <h1 id="feature-title">Free Games For All</h1>
@@ -90,6 +90,19 @@
         <button class="btn" id="pg-badges" type="button"><span id="pg-count">0 badges</span> · See all</button>
       </div>
     </aside>
+  </section>
+
+  <section class="fancy" id="fancy" aria-labelledby="fancy-title">
+    <div class="fancy-copy">
+      <p class="fancy-tag">Developer's favorite</p>
+      <h2 id="fancy-title">The Fancy Pants Adventures</h2>
+      <p>If you only try one thing on this site, make it this. Sprint up walls, slide down giant hills and bounce off spiders, in pants that are extremely fancy.</p>
+      <a class="btn fancy-play" href="#fancy-pants-adventure">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor" stroke="none"/></svg>
+        Start with World 1
+      </a>
+    </div>
+    <ul class="fancy-worlds" id="fancy-worlds" aria-label="All Fancy Pants games"></ul>
   </section>
 
   <div id="shelves" class="shelves"></div>
@@ -297,7 +310,7 @@
   <p class="saves-fine">Loading a save file replaces the saves in this browser with the ones in the file. A few games keep saves on their own servers or in cookies; those aren't included.</p>
 </dialog>
 
-<div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="bg" aria-hidden="true"><i class="carpet"></i><i class="carpet lit"></i><span></span><span></span><span></span></div>
 
 <script src="assets/catalog.js"></script>
 <script src="assets/meta.js"></script>

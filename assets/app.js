@@ -11,7 +11,7 @@
     "retro-bowl", "slope", "subway-surfers", "ovo", "henry-stickmin-fleeing-the-complex", "run-3", "cookie-clicker",
     "tunnel-rush", "temple-run-2", "fireboy-and-watergirl", "bloons-td-5", "drive-mad", "papas-pizzeria", "moto-x3m",
     "jetpack-joyride", "full-screen-mario", "bitlife", "happy-wheels", "basket-random", "choppy-orc", "stickman-hook",
-    "vex-5", "monkey-mart", "big-tower-tiny-square", "drift-boss", "snow-rider-3d", "learn-to-fly-2", "learn-to-fly-3", "fruit-ninja", "rooftop-snipers",
+    "monkey-mart", "big-tower-tiny-square", "drift-boss", "snow-rider-3d", "learn-to-fly-2", "learn-to-fly-3", "fruit-ninja", "rooftop-snipers",
     "paper-io-2", "age-of-war", "the-worlds-hardest-game", "super-mario-63", "2048", "celeste-classic", "idle-breakout",
     "gun-mayhem-2", "riddle-school", "duck-life-4", "super-smash-flash", "the-impossible-quiz", "bad-ice-cream",
     "tiny-fishing", "fancy-pants-adventure", "basketball-stars", "qwop", "level-devil", "portal-flash", "bloxorz",
@@ -98,6 +98,7 @@
   var PLAYERS = null;
   function fmtCount(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
 
+  function isDevFav(g) { return g.id.indexOf("fancy-pants-adventure") === 0; }
   function card(g) {
     var art = h("article", "card");
     art.style.setProperty("--tint", (META[g.id] && META[g.id].tint) || "#2c2448");
@@ -105,6 +106,7 @@
     var th = h("div", "thumb"); th.appendChild(thumbImg(g));
     var n = prof.plays[g.id] || 0;
     if (n) th.appendChild(h("span", "played", n === 1 ? "Played" : "Played " + n + "×"));
+    else if (isDevFav(g)) th.appendChild(h("span", "played devfav", "Dev's favorite"));
     var body = h("div", "card-body");
     body.appendChild(h("h3", null, g.title));
     var meta = h("p", "meta");
@@ -268,6 +270,8 @@
     img.onerror = function () { img.removeAttribute("src"); };
     img.classList.remove("in"); void img.offsetWidth; img.classList.add("in");
     img.src = thumbOf(g);
+    // Absolute on purpose: a relative url() inside a custom property resolves against the stylesheet.
+    $("feature").style.setProperty("--art", 'url("' + new URL(thumbOf(g), location.href).href + '")');
     $("feature").style.setProperty("--tint", (META[g.id] && META[g.id].tint) || "#2c2448");
     renderDots();
   }
@@ -280,7 +284,8 @@
       var gid = PICK_POOL[(dotBase + i) % PICK_POOL.length], d = h("button", "dot");
       d.type = "button"; d.dataset.i = i;
       d.setAttribute("role", "tab");
-      d.setAttribute("aria-label", byId[gid].title);
+      d.setAttribute("aria-label", byId[gid].title); d.title = byId[gid].title;
+      var di = new Image(); di.alt = ""; di.src = thumbOf(byId[gid]); d.appendChild(di);
       d.setAttribute("aria-selected", String((pickIndex - dotBase) % DOT_COUNT === i));
       frag.appendChild(d);
     }
@@ -313,10 +318,22 @@
   }
   var ARROW_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   var ARROW_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  // The "Developer's favorite" banner: one tile per Fancy Pants game, in order.
+  function renderFancy() {
+    var frag = document.createDocumentFragment();
+    GAMES.filter(isDevFav).forEach(function (g) {
+      var li = h("li"), a = h("a"); a.href = "#" + g.id;
+      var im = new Image(); im.alt = ""; im.loading = "lazy"; im.src = thumbOf(g);
+      a.appendChild(im); a.appendChild(h("span", null, g.title.replace(/^.*?: /, "")));
+      li.appendChild(a); frag.appendChild(li);
+    });
+    $("fancy-worlds").replaceChildren(frag);
+  }
   function renderShelves() {
     var wrap = $("shelves");
     var show = state.cat === "All" && !state.q.trim();
     wrap.hidden = !show;
+    $("fancy").hidden = !show;
     if (!show) return;
     var frag = document.createDocumentFragment();
     shelfList().forEach(function (sh) {
@@ -797,6 +814,20 @@
   });
   document.addEventListener("fullscreenchange", function () { layout(); focusGame(); });
   window.addEventListener("resize", layout);
+  renderFancy();
+  // Blacklight: the carpet pattern behind the page glows around the cursor.
+  if (!reduceMotion && window.matchMedia("(hover: hover)").matches) {
+    var lit = document.querySelector(".carpet.lit"), litX = 0, litY = 0, litQueued = false;
+    document.addEventListener("pointermove", function (e) {
+      litX = e.clientX; litY = e.clientY;
+      if (litQueued || current) return;
+      litQueued = true;
+      requestAnimationFrame(function () {
+        litQueued = false;
+        lit.style.setProperty("--cx", litX + "px"); lit.style.setProperty("--cy", litY + "px"); lit.classList.add("on");
+      });
+    }, { passive: true });
+  }
   window.addEventListener("hashchange", route);
   // Player counts load after the page; redraw the cards once they arrive.
   function loadPlayers() {
