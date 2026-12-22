@@ -6,7 +6,7 @@
  * index.html and stats.html. GitHub Pages lets browsers keep files for 10 minutes; "no-cache" and
  * ?v= make sure an update is seen on the first reload instead.
  */
-const VERSION = "v28";
+const VERSION = "v29";
 const SHELL = "fgfa-shell-" + VERSION;
 const GAMES = "fgfa-games";
 const SHELL_FILES = [

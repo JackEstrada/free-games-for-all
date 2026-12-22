@@ -588,7 +588,7 @@
     launch = h("div", "launch");
     launch.style.setProperty("--cover", "url(\"" + new URL(thumbOf(current), location.href).href + "\")");
     var inner = h("div", "launch-inner");
-    inner.appendChild(h("p", "eyebrow", "Plays on the creator's site"));
+    inner.appendChild(h("p", "eyebrow", "Plays on its official page"));
     inner.appendChild(h("h2", null, current.title));
     inner.appendChild(h("p", null, current.siteNote || "The newest version of this game lives on its creator's website. It opens in a new tab."));
     var a = h("a", "btn btn-primary", "Play on " + new URL(current.link).hostname.replace(/^www\./, ""));
@@ -629,7 +629,7 @@
     var facts = $("p-facts");
     facts.replaceChildren();
     facts.appendChild(h("span", "fact", g.cat));
-    facts.appendChild(h("span", "fact", g.id === OWN_GAME ? "Made for this site" : g.type === "flash" ? "Flash, runs with Ruffle" : g.type === "link" ? (g.embed ? "Runs from the official site" : "Plays on the creator's site") : "HTML5"));
+    facts.appendChild(h("span", "fact", g.id === OWN_GAME ? "Made for this site" : g.type === "flash" ? "Flash, runs with Ruffle" : g.type === "link" ? (g.embed ? "Runs from the official site" : "Plays on its official page") : "HTML5"));
     var m = META[g.id];
     if (m && m.size) facts.appendChild(h("span", "fact", fmtSize(m.size)));
     if (needsKeyboard(g)) facts.appendChild(h("span", "fact" + (coarse ? " warn" : ""), coarse ? "Needs a keyboard" : "Keyboard"));

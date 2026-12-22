@@ -3,7 +3,7 @@
  * The signing key is made from the Infinity code; this file only holds the public half, enough to check a
  * signature but not to make one. Anything unsigned, altered, old or repeated is ignored.
  * Each message also goes out a second, slower way: saved as news.json in the owner's small "site-news" repo, which
- * GitHub Pages serves next to this site. Open pages check it every minute, so it needs nothing but the site.
+ * GitHub Pages serves next to this site. Pages without a live connection check it every 12 seconds, so it needs nothing but the site.
  * The GitHub token for that lives only in the owner's browser and can only touch that one repo; messages are still
  * signed, so even a stolen token couldn't put words on the site.
  */
@@ -90,10 +90,10 @@
   document.addEventListener("fullscreenchange", function () { if (showing) layer().appendChild(showing); });
 
   // ---------- Staying connected ----------
-  var line = null, at = 0, wait = 3000;
+  var line = null, at = 0, wait = 3000, online = false; // online: live messages are getting through
   function listen() {
-    var c = line = dial(BROKERS[at % BROKERS.length], function () { wait = 3000; c.subscribe(); }, incoming, function () {
-      if (line !== c) return; line = null; at++;
+    var c = line = dial(BROKERS[at % BROKERS.length], function () { wait = 3000; online = true; c.subscribe(); }, incoming, function () {
+      if (line !== c) return; line = null; online = false; at++;
       setTimeout(listen, wait + Math.random() * 2000); wait = Math.min(wait * 1.6, 90000);
     });
   }
@@ -103,7 +103,8 @@
     if (document.hidden) return;
     fetch(NEWS + "?t=" + Math.floor(Date.now() / 30000), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { if (t) incoming(t, true); }).catch(function () {});
   }
-  if (window.crypto && crypto.subtle) { setTimeout(checkNews, 2500); setInterval(checkNews, 60000); }
+  if (window.crypto && crypto.subtle) { setTimeout(checkNews, 2500); (function again() { setTimeout(function () { checkNews(); again(); }, (online ? 60000 : 12000) + Math.random() * 1500); })();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) checkNews(); }); }
 
   // ---------- Sending (needs the key) ----------
   var lastSent = 0;
@@ -133,7 +134,9 @@
     if (Date.now() - lastSent < GAP) return Promise.reject(new Error("Give people a few seconds to read the last one."));
     return seal(name, text).then(function (data) {
       var p = post(data); p.catch(function () {}); // only matters if the live way fails too
-      return sendLive(data).catch(function () { return p; }).then(function (how) { lastSent = Date.now(); incoming(data, true); return how; });
+      var live = sendLive(data); live.catch(function () {});
+      // Say "sent" as soon as it's true: live if that works within a moment, else as soon as it's saved to the site.
+      return Promise.race([live, new Promise(function (ok) { p.then(function (h) { setTimeout(function () { ok(h); }, 1500); }, function () {}); }), Promise.allSettled([live, p]).then(function (r) { if (r[0].status === "rejected" && r[1].status === "rejected") throw r[1].reason; return new Promise(function () {}); })].map(function (q, i) { return i ? q : q.catch(function () { return new Promise(function () {}); }); })).then(function (how) { lastSent = Date.now(); incoming(data, true); return how; });
     });
   }
   // Signs a message and returns it as text, ready to go out either way.
@@ -177,7 +180,7 @@
       $("cast-go").disabled = true; $("cast-msg").className = "vault-msg"; $("cast-msg").textContent = "Sending…";
       send(name, text).then(function (how) {
         $("cast-text").value = ""; count();
-        if (how === "live") dlg.close(); else note("Sent! It pops up for everyone in about a minute or two.");
+        if (how === "live") dlg.close(); else note("Sent! It pops up for everyone in under a minute.");
       }, function (err) {
         if (err.message === "key") { dlg.close(); window.FGFAVault.askKey("Enter your Infinity code again to send messages."); return; }
         if (err.message === "setup" || err.message === "expired") {
