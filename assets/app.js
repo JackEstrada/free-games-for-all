@@ -28,7 +28,7 @@
 
   // ---------- Per-browser profile ----------
   var KEY = "fgfa:v1";
-  function blankProfile() { return { favs: [], plays: {}, time: {}, last: {}, ui: {}, badges: [] }; }
+  function blankProfile() { return { favs: [], plays: {}, time: {}, last: {}, ui: {}, badges: [], vault: false }; }
   function loadProfile() {
     try {
       var p = JSON.parse(localStorage.getItem(KEY));
@@ -200,6 +200,9 @@
     var parts = [];
     if (state.q.trim()) parts.push(list.length + (list.length === 1 ? " game matches" : " games match") + " “" + state.q.trim() + "”");
     else if (state.cat !== "All") parts.push(list.length + (list.length === 1 ? " game" : " games"));
+    var found = window.FGFAVault && window.FGFAVault.search(state.q);
+    if (found) parts = [found];
+    $("result-line").classList.toggle("found", !!found);
     $("result-line").textContent = parts.join("");
     $("result-line").hidden = !parts.length;
   }
@@ -233,9 +236,9 @@
   }
 
   function renderProgress() {
-    var st = stats(), L = levelOf(xpOf(st)), got = prof.badges || [];
+    var st = stats(), L = levelNow(st), got = prof.badges || [];
     $("pg-level").textContent = L.lvl;
-    $("pg-xp").textContent = L.into + " / " + L.need + " XP to level " + (L.lvl + 1);
+    $("pg-xp").textContent = L.max ? "MAX LEVEL" : L.into + " / " + L.need + " XP to level " + (L.lvl + 1);
     $("pg-fill").style.width = Math.round(100 * L.into / L.need) + "%";
     var next = BADGES.filter(function (b) { return got.indexOf(b.id) === -1; })
       .sort(function (a, b) { return (st[b.key] / b.goal) - (st[a.key] / a.goal); })[0];
@@ -364,7 +367,7 @@
     GAMES.forEach(function (g) { if (g.series) (series[g.series] = series[g.series] || []).push(g.id); });
     var fullSeries = Object.keys(series).filter(function (k) { return series[k].length >= 3 && series[k].every(function (id) { return prof.plays[id]; }); });
     return { unique: played.length, plays: plays, mins: Math.floor(secs / 60), cats: Object.keys(cats).length, flash: flash, two: two,
-             favs: prof.favs.length, fullSeries: fullSeries.length };
+             favs: prof.favs.length, fullSeries: fullSeries.length, vault: prof.vault ? 1 : 0 };
   }
   var BADGES = [
     { id: "first", icon: "🎮", name: "Press Start", desc: "Play your first game", key: "unique", goal: 1 },
@@ -378,7 +381,8 @@
     { id: "hour", icon: "⏱️", name: "Marathon", desc: "Play for an hour in total", key: "mins", goal: 60 },
     { id: "thirty", icon: "🗺️", name: "Globetrotter", desc: "Try 30 different games", key: "unique", goal: 30 },
     { id: "fifty", icon: "🔥", name: "Regular", desc: "Start 50 game sessions", key: "plays", goal: 50 },
-    { id: "hundred", icon: "👑", name: "Completionist", desc: "Try 100 different games", key: "unique", goal: 100 }
+    { id: "hundred", icon: "👑", name: "Completionist", desc: "Try 100 different games", key: "unique", goal: 100 },
+    { id: "vault", icon: "🗝️", name: "Safecracker", desc: "Crack the secret vault", key: "vault", goal: 1 }
   ];
   BADGES.forEach(function (b) { b.test = function (s) { return s[b.key] >= b.goal; }; });
   function xpOf(s) { return s.unique * 25 + s.plays * 5 + s.mins * 2 + s.favs * 5 + (prof.badges || []).length * 50; }
@@ -388,15 +392,21 @@
     while (xp >= need) { xp -= need; lvl++; need = 100 + 150 * (lvl - 1); }
     return { lvl: lvl, into: xp, need: need };
   }
+  // Cracking the secret vault (assets/vault.js) sets the level to the maximum.
+  var MAX_LEVEL = 99;
+  function levelNow(s) {
+    var L = levelOf(xpOf(s));
+    return prof.vault && L.lvl <= MAX_LEVEL ? { lvl: MAX_LEVEL, into: 1, need: 1, max: true } : L;
+  }
   function renderLevel() {
-    var L = levelOf(xpOf(stats()));
+    var L = levelNow(stats());
     $("level-num").textContent = L.lvl;
-    $("level-label").textContent = "Level " + L.lvl + ", " + L.into + " of " + L.need + " XP";
+    $("level-label").textContent = "Level " + L.lvl + (L.max ? ", the maximum" : ", " + L.into + " of " + L.need + " XP");
     $("level-fill").style.width = Math.round(100 * L.into / L.need) + "%";
     return L;
   }
   function checkBadges() {
-    var s = stats(), got = prof.badges || (prof.badges = []), before = levelOf(xpOf(s)).lvl, fresh = [];
+    var s = stats(), got = prof.badges || (prof.badges = []), before = levelNow(s).lvl, fresh = [];
     BADGES.forEach(function (b) { if (got.indexOf(b.id) === -1 && b.test(s)) { got.push(b.id); fresh.push(b); } });
     if (fresh.length) {
       save();
@@ -413,10 +423,10 @@
     return before;
   }
   function openBadges() {
-    var s = stats(), L = levelOf(xpOf(s)), got = prof.badges || [];
+    var s = stats(), L = levelNow(s), got = prof.badges || [];
     $("badges-level").textContent = "Level " + L.lvl;
     $("xp-fill").style.width = Math.round(100 * L.into / L.need) + "%";
-    $("xp-text").textContent = L.into + " / " + L.need + " XP";
+    $("xp-text").textContent = L.max ? "MAX" : L.into + " / " + L.need + " XP";
     var frag = document.createDocumentFragment();
     BADGES.forEach(function (b) {
       var on = got.indexOf(b.id) !== -1, li = h("li", "badge-item" + (on ? " on" : ""));
@@ -816,9 +826,9 @@
   window.addEventListener("resize", layout);
   renderFancy();
   // Blacklight: the carpet pattern behind the page glows around the cursor.
-  if (!reduceMotion && window.matchMedia("(hover: hover)").matches) {
+  {
     var lit = document.querySelector(".carpet.lit"), litX = 0, litY = 0, litQueued = false;
-    document.addEventListener("pointermove", function (e) {
+    ["pointermove", "pointerdown"].forEach(function (ev) { document.addEventListener(ev, function (e) {
       litX = e.clientX; litY = e.clientY;
       if (litQueued || current) return;
       litQueued = true;
@@ -826,7 +836,7 @@
         litQueued = false;
         lit.style.setProperty("--cx", litX + "px"); lit.style.setProperty("--cy", litY + "px"); lit.classList.add("on");
       });
-    }, { passive: true });
+    }, { passive: true }); });
   }
   window.addEventListener("hashchange", route);
   // Player counts load after the page; redraw the cards once they arrive.
@@ -837,6 +847,10 @@
       if (!current && !$("lobby").hidden) { renderGrid(); renderShelves(); }
     }).catch(function () {});
   }
+  window.FGFAApp = {
+    isMax: function () { return !!prof.vault; },
+    maxOut: function () { prof.vault = true; save(); checkBadges(); confetti(); setTimeout(confetti, 700); toast("🗝️ The vault is open. You're max level!"); }
+  };
   // stats.js loads after this file, so wait for the page to finish parsing.
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadPlayers); else loadPlayers();
   document.addEventListener("keydown", function (e) {

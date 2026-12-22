@@ -62,6 +62,7 @@
   // ---------- Opening ----------
   function open(target, opts) {
     if (!target) return;
+    if (target.kind === "site" && window.FGFAVault && window.FGFAVault.address(target.url)) return;
     st.history.unshift({ kind: target.kind, url: target.url, label: target.label, t: Date.now() });
     if (st.history.length > HISTORY_MAX) st.history.length = HISTORY_MAX;
     save();

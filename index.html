@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=23">
+<link rel="stylesheet" href="assets/style.css?v=24">
 </head>
 <body>
 <header class="top">
@@ -89,6 +89,17 @@
         <div class="pg-next" id="pg-next"></div>
         <button class="btn" id="pg-badges" type="button"><span id="pg-count">0 badges</span> · See all</button>
       </div>
+      <section class="vault" id="vault" aria-labelledby="vault-title">
+        <svg class="vault-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="4" width="42" height="37" rx="7"/><path d="M10 41v4M38 41v4"/><circle cx="24" cy="22.500" r="11"/><g class="dial"><path d="M24 11.500v22M14.500 17l19 11M33.500 17l-19 11"/></g><circle cx="24" cy="22.500" r="3.500" class="hub"/></svg>
+        <div class="vault-copy"><h2 id="vault-title">The Secret Vault</h2><p id="vault-sub"></p></div>
+        <form class="vault-form" id="vault-form" autocomplete="off">
+          <label class="sr-only" for="vault-code">Five-digit vault code</label>
+          <input id="vault-code" type="text" inputmode="numeric" placeholder="00000" spellcheck="false" aria-describedby="vault-msg">
+          <button class="btn btn-primary" id="vault-go" type="submit">Unlock</button>
+          <button class="btn" id="vault-clues" type="button" aria-haspopup="dialog">Clues</button>
+        </form>
+        <p class="vault-msg" id="vault-msg" role="status"></p>
+      </section>
     </aside>
   </section>
 
@@ -285,6 +296,22 @@
   <ul class="badge-list" id="badge-list"></ul>
 </dialog>
 
+<dialog class="badges vault-dialog" id="vault-dialog" aria-labelledby="vault-dialog-title">
+  <div class="badges-head">
+    <div><p class="eyebrow">Scavenger hunt</p><h2 id="vault-dialog-title">The Secret Vault</h2></div>
+    <button class="icon-btn" id="vault-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="vault-door"><span class="vault-lamp" id="vault-lamp"></span><span class="vault-etch">NEDDIH.EDACRA</span></div>
+  <p class="badges-note">Everything you need is somewhere on this site. Each clue leads to one number. Put them in order, I to V, and you have the code. You'll want a computer with a keyboard.</p>
+  <ol class="vault-clues">
+    <li>The floor of this arcade has a number woven into it, over and over. You've walked past it every visit. It only answers to your light.</li>
+    <li>Ten presses, thirty lives. Any kid with a controller in 1988 could do it with their eyes shut. Stand in the lobby and prove it.</li>
+    <li>The best-dressed man on this site is leaning on something. He won't tell you what it is. Look it up by name.</li>
+    <li>What's scratched into the door is a place, but whoever wrote it was on the inside looking out. This site can take you to places.</li>
+    <li>The lamp on the door isn't broken. It has been saying the same thing, over and over, in a language from 1844.</li>
+  </ol>
+</dialog>
+
 <dialog class="badges saves" id="saves" aria-labelledby="saves-title">
   <div class="badges-head">
     <div>
@@ -312,11 +339,12 @@
 
 <div class="bg" aria-hidden="true"><i class="carpet"></i><i class="carpet lit"></i><span></span><span></span><span></span></div>
 
-<script src="assets/catalog.js?v=23"></script>
-<script src="assets/meta.js?v=23"></script>
-<script src="assets/app.js?v=23"></script>
-<script src="assets/saves.js?v=23"></script>
-<script src="assets/web.js?v=23"></script>
-<script src="assets/stats.js?v=23"></script>
+<script src="assets/catalog.js?v=24"></script>
+<script src="assets/meta.js?v=24"></script>
+<script src="assets/app.js?v=24"></script>
+<script src="assets/saves.js?v=24"></script>
+<script src="assets/web.js?v=24"></script>
+<script src="assets/stats.js?v=24"></script>
+<script src="assets/vault.js?v=24"></script>
 </body>
 </html>
