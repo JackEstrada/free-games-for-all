@@ -2,9 +2,12 @@
  * Messages travel through free public MQTT brokers, which anyone can write to, so every message is signed.
  * The signing key is made from the Infinity code; this file only holds the public half, enough to check a
  * signature but not to make one. Anything unsigned, altered, old or repeated is ignored.
+ * There's a second, slower way: a signed message saved in news.json on the site itself, which open pages check
+ * every minute. It arrives like any other site update, so it needs nothing but the site.
  */
 (function () {
   "use strict";
+  var NEWS = document.currentScript ? new URL("../news.json", document.currentScript.src).href : "news.json", DAY = 24 * 3600000;
   try { if (window.top !== window && window.top.FGFALive) return; } catch (e) {} // the arcade around this frame shows them already
   var LOCAL = /^(localhost|127\.|fgfa\.test)/.test(location.hostname);
   var TOPIC = "fgfa-q7m2xk/live/1" + (LOCAL ? "-test" + location.port : ""); // tests never reach real visitors
@@ -56,10 +59,10 @@
   // ---------- Receiving ----------
   var queue = [], showing = null, lastSeen = 0;
   try { lastSeen = +localStorage.getItem(SEEN) || 0; } catch (e) {}
-  function incoming(text) {
+  function incoming(text, posted) {
     var m; try { m = JSON.parse(text); } catch (e) { return; }
     if (!m || typeof m.text !== "string" || typeof m.name !== "string" || typeof m.sig !== "string" || typeof m.t !== "number" || !m.text.trim() || m.text.length > MAX || m.name.length > 20) return;
-    if (Math.abs(Date.now() - m.t) > FRESH || m.t <= lastSeen) return;
+    if (Date.now() - m.t > (posted ? DAY : FRESH) || m.t - Date.now() > FRESH || m.t <= lastSeen) return;
     verify(m).then(function (good) {
       if (!good || m.t <= lastSeen) return;
       lastSeen = m.t; try { localStorage.setItem(SEEN, String(m.t)); } catch (e) {}
@@ -94,24 +97,36 @@
   }
   if (window.crypto && crypto.subtle && window.WebSocket) setTimeout(listen, 1200);
 
+  function checkNews() {
+    if (document.hidden) return;
+    fetch(NEWS + "?t=" + Math.floor(Date.now() / 30000), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { if (t) incoming(t, true); }).catch(function () {});
+  }
+  if (window.crypto && crypto.subtle) { setTimeout(checkNews, 2500); setInterval(checkNews, 60000); }
+
   // ---------- Sending (needs the key) ----------
   var lastSent = 0;
   function send(name, text) {
     var d = savedKey(); if (!d) return Promise.reject(new Error("key"));
     if (Date.now() - lastSent < GAP) return Promise.reject(new Error("Give people a few seconds to read the last one."));
+    var data;
+    return seal(name, text).then(function (t) { data = t; }).then(function () {
+      return new Promise(function (ok, fail) {
+        var left = BROKERS.length;
+        BROKERS.forEach(function (b) {
+          var c = dial(b, function () { c.publish(data); ok(); setTimeout(function () { c.close(); }, 800); }, function () {}, function () { if (!--left) fail(new Error("The live service can't be reached from this network. Use Post on the site instead.")); });
+        });
+      });
+    }).then(function () { lastSent = Date.now(); incoming(data); });
+  }
+  // Signs a message and returns it as text, ready to go out either way.
+  function seal(name, text) {
+    var d = savedKey(); if (!d) return Promise.reject(new Error("key"));
     var m = { id: Math.random().toString(36).slice(2, 10), t: Date.now(), name: name.trim().slice(0, 20), text: text.replace(/\s+/g, " ").trim().slice(0, MAX) };
     return signer(d).then(function (k) { return crypto.subtle.sign(SIGN, k, signed(m)); }).then(function (sig) {
       m.sig = b64(sig); return verify(m);
     }).then(function (good) {
       if (!good) { try { localStorage.removeItem(KEY); } catch (e) {} throw new Error("key"); }
-      var data = JSON.stringify(m);
-      // visitors may be on either service, so the message goes out on both
-      return new Promise(function (ok, fail) {
-        var left = BROKERS.length;
-        BROKERS.forEach(function (b) {
-          var c = dial(b, function () { c.publish(data); ok(); setTimeout(function () { c.close(); }, 800); }, function () {}, function () { if (!--left) fail(new Error("Couldn't reach the message service. Check your connection and try again.")); });
-        });
-      }).then(function () { lastSent = Date.now(); incoming(data); });
+      return JSON.stringify(m);
     });
   }
 
@@ -120,7 +135,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var open = function () {
       if (!savedKey()) { window.FGFAVault.askKey("Enter your Infinity code once to turn on messages in this browser."); return; }
-      $("cast-msg").textContent = ""; dlg.showModal(); $("cast-text").focus();
+      $("cast-msg").textContent = ""; $("post-steps").hidden = true; dlg.showModal(); $("cast-text").focus();
     };
     document.querySelectorAll(".cast-open").forEach(function (b) { b.addEventListener("click", open); });
     $("cast-close").addEventListener("click", function () { dlg.close(); });
@@ -129,6 +144,14 @@
     var count = function () { $("cast-count").textContent = MAX - $("cast-text").value.length; };
     $("cast-text").addEventListener("input", count); count();
     $("cast-text").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("cast-form").requestSubmit(); } });
+    // Post on the site: sign it here, then the owner saves it into news.json on GitHub.
+    $("cast-post").addEventListener("click", function () {
+      if (!$("cast-text").value.trim()) { $("cast-text").focus(); return; }
+      seal($("cast-name").value, $("cast-text").value).then(function (t) {
+        $("post-text").value = t; $("post-steps").hidden = false; $("cast-msg").textContent = "";
+        return navigator.clipboard.writeText(t).then(function () { $("post-copied").textContent = "Copied for you."; }, function () { $("post-copied").textContent = "Copy the text below."; $("post-text").select(); });
+      }).catch(function (e) { if (e.message === "key") { dlg.close(); window.FGFAVault.askKey("Enter your Infinity code again to send messages."); } });
+    });
     $("cast-form").addEventListener("submit", function (e) {
       e.preventDefault(); var name = $("cast-name").value, text = $("cast-text").value;
       if (!text.trim() || $("cast-go").disabled) return;

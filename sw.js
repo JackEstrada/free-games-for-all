@@ -6,7 +6,7 @@
  * index.html and stats.html. GitHub Pages lets browsers keep files for 10 minutes; "no-cache" and
  * ?v= make sure an update is seen on the first reload instead.
  */
-const VERSION = "v26";
+const VERSION = "v27";
 const SHELL = "fgfa-shell-" + VERSION;
 const GAMES = "fgfa-games";
 const SHELL_FILES = [
@@ -38,6 +38,7 @@ self.addEventListener("fetch", (e) => {
   const base = new URL("./", self.registration.scope).pathname;
   if (!url.pathname.startsWith(base)) return;
   const rel = url.pathname.slice(base.length);
+  if (rel === "news.json") return; // announcements always come straight from the site
 
   if (rel.startsWith("thumbs/")) {
     const fresh = fetch(req, { cache: "no-cache" }).then((res) => {
