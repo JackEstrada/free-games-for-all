@@ -140,7 +140,7 @@
     var ls = {};
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k !== LAST_KEY && k !== "fgfa:broadcast") ls[k] = localStorage.getItem(k);
+      if (k !== LAST_KEY && k !== "fgfa:broadcast" && k !== "fgfa:newsToken") ls[k] = localStorage.getItem(k);
     }
     return listDatabases().then(function (dbs) {
       return Promise.all(dbs.filter(function (d) { return d.name; }).map(function (d) {

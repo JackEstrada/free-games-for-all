@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=27">
-<link rel="stylesheet" href="assets/live.css?v=27">
+<link rel="stylesheet" href="assets/style.css?v=28">
+<link rel="stylesheet" href="assets/live.css?v=28">
 </head>
 <body>
 <header class="top">
@@ -321,17 +321,23 @@
     <div><p class="eyebrow">Level Infinity</p><h2 id="cast-title">Message everyone</h2></div>
     <button class="icon-btn" id="cast-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <p class="badges-note"><b>Send live</b> pops up in about a second, if your network allows it. <b>Post on the site</b> takes a few minutes and works anywhere the site and GitHub do. Everyone sees your message either way, so check it first.</p>
+  <p class="badges-note">This pops up for everyone on the site, even in the middle of a game, and new visitors see it all day. Check it first: you can't take it back.</p>
   <form id="cast-form" autocomplete="off">
     <label for="cast-name">From</label><input id="cast-name" maxlength="20" placeholder="Level Infinity">
     <label for="cast-text">Message</label><textarea id="cast-text" maxlength="160" rows="3" placeholder="New game just dropped!"></textarea>
-    <div class="cast-foot"><span id="cast-count"></span><button class="btn" id="cast-post" type="button">Post on the site</button><button class="btn btn-primary" id="cast-go" type="submit">Send live</button></div>
+    <div class="cast-foot"><span id="cast-count"></span><button class="btn btn-primary" id="cast-go" type="submit">Send to everyone</button></div>
   </form>
   <p class="vault-msg" id="cast-msg" role="status"></p>
-  <div class="post-steps" id="post-steps" hidden>
-    <b id="post-copied"></b>
-    <ol><li><a href="https://github.com/JackEstrada/free-games-for-all/edit/main/news.json" target="_blank" rel="noopener">Open the news file on GitHub</a> (signed in as you).</li><li>Select everything in it, paste over it, and click <b>Commit changes</b>.</li><li>It shows up for everyone in a few minutes, and for new visitors all day.</li></ol>
-    <label class="sr-only" for="post-text">Signed message</label><textarea id="post-text" rows="2" readonly></textarea>
+  <button class="news-link" id="news-open" type="button"></button>
+  <div class="post-steps" id="news-setup" hidden>
+    <b>One-time setup</b>
+    <ol>
+      <li><a href="https://github.com/new?name=site-news&amp;visibility=public" target="_blank" rel="noopener">Make a repo named <b>site-news</b></a>. Public, with <b>Add README</b> on.</li>
+      <li><a href="https://github.com/JackEstrada/site-news/settings/pages" target="_blank" rel="noopener">Turn on Pages for it</a>: branch <b>main</b>, then Save.</li>
+      <li><a href="https://github.com/settings/personal-access-tokens/new?name=site-news&amp;contents=write&amp;expires_in=365" target="_blank" rel="noopener">Make a token</a>. Repository access: <b>Only select repositories</b>, site-news. Permissions: <b>Contents, Read and write</b>.</li>
+      <li>Paste it here:</li>
+    </ol>
+    <form class="row" id="news-form" autocomplete="off"><input id="news-token" type="password" aria-label="GitHub token" placeholder="github_pat_…" autocomplete="off"><button class="btn" type="submit">Save</button></form>
   </div>
 </dialog>
 
@@ -367,14 +373,14 @@
 
 <div class="bg" aria-hidden="true"><i class="carpet"></i><i class="carpet lit"></i><span></span><span></span><span></span></div>
 
-<script src="assets/catalog.js?v=27"></script>
-<script src="assets/meta.js?v=27"></script>
-<script src="assets/app.js?v=27"></script>
-<script src="assets/saves.js?v=27"></script>
-<script src="assets/web.js?v=27"></script>
-<script src="assets/stats.js?v=27"></script>
-<script src="assets/vault.js?v=27"></script>
-<script src="assets/energy.js?v=27"></script>
-<script src="assets/live.js?v=27"></script>
+<script src="assets/catalog.js?v=28"></script>
+<script src="assets/meta.js?v=28"></script>
+<script src="assets/app.js?v=28"></script>
+<script src="assets/saves.js?v=28"></script>
+<script src="assets/web.js?v=28"></script>
+<script src="assets/stats.js?v=28"></script>
+<script src="assets/vault.js?v=28"></script>
+<script src="assets/energy.js?v=28"></script>
+<script src="assets/live.js?v=28"></script>
 </body>
 </html>

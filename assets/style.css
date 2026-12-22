@@ -877,3 +877,5 @@ body:not(.infinite) .infinite-only { display: none; }
 .post-steps { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 14.5px; }
 .post-steps ol { margin: 6px 0 10px; padding-left: 20px; } .post-steps li { margin: 4px 0; } .post-steps a { color: var(--teal); font-weight: 700; }
 .post-steps textarea { width: 100%; resize: none; border-radius: 8px; border: 1px solid var(--line); background: #0c0914; color: var(--muted); font: 11px var(--mono); }
+.news-link { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; cursor: pointer; text-align: left; }
+#news-form { display: flex; gap: 8px; } #news-form input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #0c0914; color: var(--fg); }

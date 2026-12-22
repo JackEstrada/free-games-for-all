@@ -2,12 +2,14 @@
  * Messages travel through free public MQTT brokers, which anyone can write to, so every message is signed.
  * The signing key is made from the Infinity code; this file only holds the public half, enough to check a
  * signature but not to make one. Anything unsigned, altered, old or repeated is ignored.
- * There's a second, slower way: a signed message saved in news.json on the site itself, which open pages check
- * every minute. It arrives like any other site update, so it needs nothing but the site.
+ * Each message also goes out a second, slower way: saved as news.json in the owner's small "site-news" repo, which
+ * GitHub Pages serves next to this site. Open pages check it every minute, so it needs nothing but the site.
+ * The GitHub token for that lives only in the owner's browser and can only touch that one repo; messages are still
+ * signed, so even a stolen token couldn't put words on the site.
  */
 (function () {
   "use strict";
-  var NEWS = document.currentScript ? new URL("../news.json", document.currentScript.src).href : "news.json", DAY = 24 * 3600000;
+  var NEWS = new URL("/site-news/news.json", location.origin).href, REPO = "JackEstrada/site-news", TOKEN = "fgfa:newsToken", DAY = 24 * 3600000;
   try { if (window.top !== window && window.top.FGFALive) return; } catch (e) {} // the arcade around this frame shows them already
   var LOCAL = /^(localhost|127\.|fgfa\.test)/.test(location.hostname);
   var TOPIC = "fgfa-q7m2xk/live/1" + (LOCAL ? "-test" + location.port : ""); // tests never reach real visitors
@@ -105,18 +107,34 @@
 
   // ---------- Sending (needs the key) ----------
   var lastSent = 0;
-  function send(name, text) {
-    var d = savedKey(); if (!d) return Promise.reject(new Error("key"));
-    if (Date.now() - lastSent < GAP) return Promise.reject(new Error("Give people a few seconds to read the last one."));
-    var data;
-    return seal(name, text).then(function (t) { data = t; }).then(function () {
-      return new Promise(function (ok, fail) {
-        var left = BROKERS.length;
-        BROKERS.forEach(function (b) {
-          var c = dial(b, function () { c.publish(data); ok(); setTimeout(function () { c.close(); }, 800); }, function () {}, function () { if (!--left) fail(new Error("The live service can't be reached from this network. Use Post on the site instead.")); });
-        });
+  function token() { try { return localStorage.getItem(TOKEN); } catch (e) { return null; } }
+  function sendLive(data) {
+    return new Promise(function (ok, fail) {
+      var left = BROKERS.length;
+      BROKERS.forEach(function (b) {
+        var c = dial(b, function () { c.publish(data); ok("live"); setTimeout(function () { c.close(); }, 800); }, function () {}, function () { if (!--left) fail(new Error("live")); });
       });
-    }).then(function () { lastSent = Date.now(); incoming(data); });
+    });
+  }
+  function post(data, again) {
+    if (!token()) return Promise.reject(new Error("setup"));
+    var url = "https://api.github.com/repos/" + REPO + "/contents/news.json", head = { Authorization: "Bearer " + token(), Accept: "application/vnd.github+json" };
+    return fetch(url, { headers: head, cache: "no-store" }).then(function (r) {
+      if (r.status === 401) throw new Error("expired"); if (r.status === 404) return {}; if (!r.ok) throw new Error("post"); return r.json();
+    }, function () { throw new Error("post"); }).then(function (old) {
+      return fetch(url, { method: "PUT", headers: head, body: JSON.stringify({ message: "New announcement", content: btoa(unescape(encodeURIComponent(data))), sha: old.sha }) });
+    }).then(function (r) {
+      if (r.ok) return "posted"; if (r.status === 409 && !again) return post(data, true);
+      throw new Error(r.status === 401 || r.status === 403 || r.status === 404 ? "expired" : "post");
+    });
+  }
+  // Sends both ways at once. Resolves with "live" as soon as the fast way works, else "posted".
+  function send(name, text) {
+    if (Date.now() - lastSent < GAP) return Promise.reject(new Error("Give people a few seconds to read the last one."));
+    return seal(name, text).then(function (data) {
+      var p = post(data); p.catch(function () {}); // only matters if the live way fails too
+      return sendLive(data).catch(function () { return p; }).then(function (how) { lastSent = Date.now(); incoming(data, true); return how; });
+    });
   }
   // Signs a message and returns it as text, ready to go out either way.
   function seal(name, text) {
@@ -135,7 +153,7 @@
     var $ = function (id) { return document.getElementById(id); };
     var open = function () {
       if (!savedKey()) { window.FGFAVault.askKey("Enter your Infinity code once to turn on messages in this browser."); return; }
-      $("cast-msg").textContent = ""; $("post-steps").hidden = true; dlg.showModal(); $("cast-text").focus();
+      $("cast-msg").textContent = ""; $("news-setup").hidden = true; $("news-open").textContent = token() ? "Backup sending is on. Change the token" : "Set up backup sending"; dlg.showModal(); $("cast-text").focus();
     };
     document.querySelectorAll(".cast-open").forEach(function (b) { b.addEventListener("click", open); });
     $("cast-close").addEventListener("click", function () { dlg.close(); });
@@ -144,22 +162,28 @@
     var count = function () { $("cast-count").textContent = MAX - $("cast-text").value.length; };
     $("cast-text").addEventListener("input", count); count();
     $("cast-text").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("cast-form").requestSubmit(); } });
-    // Post on the site: sign it here, then the owner saves it into news.json on GitHub.
-    $("cast-post").addEventListener("click", function () {
-      if (!$("cast-text").value.trim()) { $("cast-text").focus(); return; }
-      seal($("cast-name").value, $("cast-text").value).then(function (t) {
-        $("post-text").value = t; $("post-steps").hidden = false; $("cast-msg").textContent = "";
-        return navigator.clipboard.writeText(t).then(function () { $("post-copied").textContent = "Copied for you."; }, function () { $("post-copied").textContent = "Copy the text below."; $("post-text").select(); });
-      }).catch(function (e) { if (e.message === "key") { dlg.close(); window.FGFAVault.askKey("Enter your Infinity code again to send messages."); } });
+    $("news-form").addEventListener("submit", function (e) {
+      e.preventDefault(); var t = $("news-token").value.trim();
+      if (!/^(github_pat_|ghp_)\w{20,}$/.test(t)) { note("That doesn't look like a GitHub token. It starts with github_pat_", true); return; }
+      try { localStorage.setItem(TOKEN, t); } catch (x) {}
+      $("news-token").value = ""; $("news-setup").hidden = true; note("Saved. From now on, just hit send."); if ($("cast-text").value.trim()) $("cast-form").requestSubmit();
     });
+    $("news-open").addEventListener("click", function () { $("news-setup").hidden = !$("news-setup").hidden; });
+    function note(t, bad) { $("cast-msg").className = "vault-msg" + (bad ? " bad" : ""); $("cast-msg").textContent = t; }
     $("cast-form").addEventListener("submit", function (e) {
       e.preventDefault(); var name = $("cast-name").value, text = $("cast-text").value;
       if (!text.trim() || $("cast-go").disabled) return;
       try { localStorage.setItem("fgfa:castName", name); } catch (x) {}
       $("cast-go").disabled = true; $("cast-msg").className = "vault-msg"; $("cast-msg").textContent = "Sending…";
-      send(name, text).then(function () { $("cast-text").value = ""; count(); dlg.close(); }, function (err) {
+      send(name, text).then(function (how) {
+        $("cast-text").value = ""; count();
+        if (how === "live") dlg.close(); else note("Sent! It pops up for everyone in about a minute or two.");
+      }, function (err) {
         if (err.message === "key") { dlg.close(); window.FGFAVault.askKey("Enter your Infinity code again to send messages."); return; }
-        $("cast-msg").className = "vault-msg bad"; $("cast-msg").textContent = err.message;
+        if (err.message === "setup" || err.message === "expired") {
+          $("news-setup").hidden = false; note(err.message === "setup" ? "Live messages aren't available on this network. Do this one-time setup and your messages will go out through your site instead." : "GitHub didn't accept the token. It may have expired, or it isn't for the site-news repo. Make a new one.", true); return;
+        }
+        note(err.message === "post" ? "This network blocks both live messages and GitHub, so nothing can be sent from here." : err.message, true);
       }).then(function () { $("cast-go").disabled = false; });
     });
   }
