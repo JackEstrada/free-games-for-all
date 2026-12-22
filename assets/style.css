@@ -769,3 +769,8 @@ body.playing .bg { display: none; }
   #random span, #web-nav span, .level .level-bar { display: none; }
   .level { padding: 0 5px; }
 }
+@media (min-width: 641px) and (max-width: 740px) {
+  .top-inner { gap: 8px; }
+  .search { min-width: 0; }
+  .search input { width: 60px; }
+}
