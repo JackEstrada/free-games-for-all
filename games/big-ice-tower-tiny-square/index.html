@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Big ICE Tower Tiny Square</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<style>html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; } canvas { touch-action: none; }</style>
+</head>
+<body>
+	<div id="fb-root"></div>
+	<div id="c2canvasdiv"><canvas id="c2canvas" width="854" height="480"></canvas></div>
+	<script src="jquery-2.1.1.min.js"></script>
+	<script src="c2runtime.js"></script>
+	<script>
+		jQuery(function () { cr_createRuntime("c2canvas"); });
+		document.addEventListener("visibilitychange", function () { cr_setSuspended(document.hidden); });
+	</script>
+</body>
+</html>
