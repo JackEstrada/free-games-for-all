@@ -2,9 +2,11 @@
  * The site shell is network-first so updates show up right away; game files, Flash files and
  * Ruffle are cache-first, so any game you've opened once keeps working offline. Covers show from
  * the cache but refresh in the background, and old ones are cleared whenever VERSION changes.
- * Bump VERSION when you change index.html, assets/ or flash.html.
+ * Bump VERSION when you change index.html, assets/ or flash.html, and the matching ?v= numbers in
+ * index.html and stats.html. GitHub Pages lets browsers keep files for 10 minutes; "no-cache" and
+ * ?v= make sure an update is seen on the first reload instead.
  */
-const VERSION = "v22";
+const VERSION = "v23";
 const SHELL = "fgfa-shell-" + VERSION;
 const GAMES = "fgfa-games";
 const SHELL_FILES = [
@@ -14,7 +16,7 @@ const SHELL_FILES = [
 const CACHE_FIRST = ["games/", "flash/", "ruffle/"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -37,7 +39,7 @@ self.addEventListener("fetch", (e) => {
   const rel = url.pathname.slice(base.length);
 
   if (rel.startsWith("thumbs/")) {
-    const fresh = fetch(req).then((res) => {
+    const fresh = fetch(req, { cache: "no-cache" }).then((res) => {
       if (res.ok && res.type === "basic") {
         const copy = res.clone();
         return caches.open(GAMES).then((c) => c.put(req, copy)).then(() => res);
@@ -63,7 +65,7 @@ self.addEventListener("fetch", (e) => {
   }
 
   e.respondWith(
-    fetch(req).then((res) => {
+    fetch(req, { cache: "no-cache" }).then((res) => {
       if (res.ok && res.type === "basic") {
         const copy = res.clone();
         caches.open(SHELL).then((c) => c.put(req, copy));
