@@ -12,8 +12,8 @@
 window.CATALOG = [
   // ---- Made for this site ----
   { id: "doodle-rumors", title: "Doodle Rumors", type: "html", dir: true, cat: "2 Player", input: "both", by: "Free Games For All",
-    blurb: "An online party game for 2 to 10 friends. Write something weird, a friend draws it, someone else guesses what it was, and it only gets worse from there. Make a room and share the code.",
-    controls: [["Make a room", "Get a five-letter code to share"], ["Mouse / finger", "Draw"], ["Fill", "Color in an area"], ["Ctrl + Z", "Undo"]] },
+    blurb: "An online party game for 2 to 10 friends. Write something weird, a friend draws it, someone else guesses what it was, and it only gets worse from there. Make a room and share the code, or pass one device around.",
+    controls: [["Make a room", "Get a five-letter code to share"], ["Pass it around", "Everyone plays on one device, no internet needed"], ["Mouse / finger", "Draw"], ["Fill", "Color in an area"], ["Ctrl + Z", "Undo"]] },
   // ---- From the original Free Games For All sites ----
   { id: "slope", title: "Slope", type: "html", cat: "Arcade", input: "keys", by: "Rob Kay", series: "Slope",
     blurb: "Steer a ball down an endless neon slope. It keeps getting faster, and one wrong move sends you over the edge.",

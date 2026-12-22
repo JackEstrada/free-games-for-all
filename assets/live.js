@@ -1,0 +1,144 @@
+/* Live announcements: someone at Level Infinity writes a message and it appears for everyone on the site.
+ * Messages travel through free public MQTT brokers, which anyone can write to, so every message is signed.
+ * The signing key is made from the Infinity code; this file only holds the public half, enough to check a
+ * signature but not to make one. Anything unsigned, altered, old or repeated is ignored.
+ */
+(function () {
+  "use strict";
+  try { if (window.top !== window && window.top.FGFALive) return; } catch (e) {} // the arcade around this frame shows them already
+  var LOCAL = /^(localhost|127\.|fgfa\.test)/.test(location.hostname);
+  var TOPIC = "fgfa-q7m2xk/live/1" + (LOCAL ? "-test" + location.port : ""); // tests never reach real visitors
+  var BROKERS = [{ url: "wss://public.cloud.shiftr.io", user: "public" }, { url: "wss://broker.emqx.io:8084/mqtt" }];
+  var PUBLIC = {"x":"kbJ1lMWTxEXZul_Ll4XD076Bm8cqB3k-zskZic0X-NM","y":"A3RqZ2gFGq53M0uZT08H5cl978rLyX9yD2duZiuf8us"};
+  var KEY = "fgfa:broadcast", SEEN = "fgfa:liveSeen", FRESH = 5 * 60000, GAP = 8000, MAX = 160;
+  var enc = new TextEncoder(), dec = new TextDecoder();
+
+  // ---------- A tiny MQTT 3.1.1 client: connect, subscribe, publish ----------
+  function str(t) { var b = enc.encode(t); return [b.length >> 8, b.length & 255].concat(Array.from(b)); }
+  function packet(type, body) { var n = body.length, len = []; do { var d = n % 128; n = Math.floor(n / 128); len.push(n ? d | 128 : d); } while (n); return new Uint8Array([type].concat(len, body)); }
+  function dial(broker, onReady, onMessage, onClose) {
+    var ws, ping, buf = new Uint8Array(0), done = false;
+    function end() { if (done) return; done = true; clearInterval(ping); clearTimeout(slow); try { ws.close(); } catch (e) {} onClose(); }
+    var slow = setTimeout(end, 9000);
+    try { ws = new WebSocket(broker.url, "mqtt"); } catch (e) { setTimeout(end); return { send: function () {}, close: end }; }
+    ws.binaryType = "arraybuffer";
+    ws.onopen = function () { ws.send(packet(0x10, str("MQTT").concat([4, broker.user ? 0xc2 : 2, 0, 60], str("fgfa" + Math.random().toString(36).slice(2, 14)), broker.user ? str(broker.user).concat(str(broker.user)) : []))); };
+    ws.onclose = ws.onerror = end;
+    ws.onmessage = function (e) {
+      var add = new Uint8Array(e.data), all = new Uint8Array(buf.length + add.length); all.set(buf); all.set(add, buf.length); buf = all;
+      for (;;) {
+        var i = 1, n = 0, m = 1, b; if (buf.length < 2) return;
+        do { if (i >= buf.length) return; b = buf[i++]; n += (b & 127) * m; m *= 128; } while (b & 128 && i < 5);
+        if (n > 20000) { end(); return; } if (buf.length < i + n) return;
+        var type = buf[0] >> 4, body = buf.slice(i, i + n); buf = buf.slice(i + n);
+        if (type === 2) { if (body[1]) { end(); return; } clearTimeout(slow); ping = setInterval(function () { if (ws.readyState === 1) ws.send(packet(0xc0, [])); }, 45000); onReady(); }
+        if (type === 3) { var t = body[0] << 8 | body[1]; onMessage(dec.decode(body.slice(2 + t))); }
+      }
+    };
+    return { close: end, subscribe: function () { ws.send(packet(0x82, [0, 1].concat(str(TOPIC), [0]))); }, publish: function (text) { ws.send(packet(0x31, str(TOPIC).concat(Array.from(enc.encode(text))))); } }; // 0x31: kept, so people arriving in the next few minutes see it too
+  }
+
+  // ---------- Signatures ----------
+  var CURVE = { name: "ECDSA", namedCurve: "P-256" }, SIGN = { name: "ECDSA", hash: "SHA-256" };
+  function b64(bytes) { return btoa(String.fromCharCode.apply(null, new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function unb64(t) { return Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }); }
+  function signed(m) { return enc.encode(JSON.stringify([TOPIC, m.id, m.t, m.name, m.text])); }
+  function verify(m) { return crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: PUBLIC.x, y: PUBLIC.y }, CURVE, false, ["verify"]).then(function (k) { return crypto.subtle.verify(SIGN, k, unb64(m.sig), signed(m)); }); }
+  function signer(d) { return crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: PUBLIC.x, y: PUBLIC.y, d: d }, CURVE, false, ["sign"]); }
+  function savedKey() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  // Turns the Infinity code into this browser's signing key. The code itself is never stored.
+  function learn(code) {
+    return crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]).then(function (k) {
+      return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("free-games-for-all broadcast"), iterations: 400000 }, k, 256);
+    }).then(function (bits) { var d = b64(bits); return signer(d).then(function () { try { localStorage.setItem(KEY, d); } catch (e) {} }); });
+  }
+
+  // ---------- Receiving ----------
+  var queue = [], showing = null, lastSeen = 0;
+  try { lastSeen = +localStorage.getItem(SEEN) || 0; } catch (e) {}
+  function incoming(text) {
+    var m; try { m = JSON.parse(text); } catch (e) { return; }
+    if (!m || typeof m.text !== "string" || typeof m.name !== "string" || typeof m.sig !== "string" || typeof m.t !== "number" || !m.text.trim() || m.text.length > MAX || m.name.length > 20) return;
+    if (Math.abs(Date.now() - m.t) > FRESH || m.t <= lastSeen) return;
+    verify(m).then(function (good) {
+      if (!good || m.t <= lastSeen) return;
+      lastSeen = m.t; try { localStorage.setItem(SEEN, String(m.t)); } catch (e) {}
+      queue.push(m); if (!showing) next();
+    }).catch(function () {});
+  }
+  function next() {
+    var m = queue.shift(); if (!m) { showing = null; return; }
+    var box = document.createElement("div"); box.className = "live-msg"; box.setAttribute("role", "status");
+    var orb = document.createElement("span"); orb.className = "live-orb"; orb.textContent = "∞"; orb.setAttribute("aria-hidden", "true");
+    var body = document.createElement("div"), who = document.createElement("b"), say = document.createElement("p"), x = document.createElement("button");
+    who.textContent = m.name || "Level Infinity"; say.textContent = m.text; body.append(who, say);
+    x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Dismiss message"); x.tabIndex = -1;
+    box.append(orb, body, x); showing = box;
+    // while a game fills the screen, only things inside that element can be seen
+    layer().appendChild(box);
+    var t = setTimeout(close, 7000 + m.text.length * 55);
+    function close() { clearTimeout(t); if (showing !== box) return; box.classList.add("bye"); setTimeout(function () { box.remove(); next(); }, 350); }
+    x.addEventListener("mousedown", function (e) { e.preventDefault(); }); x.addEventListener("click", close);
+  }
+
+  function layer() { var full = document.fullscreenElement; return full && full.tagName !== "IFRAME" && full.tagName !== "CANVAS" ? full : document.body; }
+  document.addEventListener("fullscreenchange", function () { if (showing) layer().appendChild(showing); });
+
+  // ---------- Staying connected ----------
+  var line = null, at = 0, wait = 3000;
+  function listen() {
+    var c = line = dial(BROKERS[at % BROKERS.length], function () { wait = 3000; c.subscribe(); }, incoming, function () {
+      if (line !== c) return; line = null; at++;
+      setTimeout(listen, wait + Math.random() * 2000); wait = Math.min(wait * 1.6, 90000);
+    });
+  }
+  if (window.crypto && crypto.subtle && window.WebSocket) setTimeout(listen, 1200);
+
+  // ---------- Sending (needs the key) ----------
+  var lastSent = 0;
+  function send(name, text) {
+    var d = savedKey(); if (!d) return Promise.reject(new Error("key"));
+    if (Date.now() - lastSent < GAP) return Promise.reject(new Error("Give people a few seconds to read the last one."));
+    var m = { id: Math.random().toString(36).slice(2, 10), t: Date.now(), name: name.trim().slice(0, 20), text: text.replace(/\s+/g, " ").trim().slice(0, MAX) };
+    return signer(d).then(function (k) { return crypto.subtle.sign(SIGN, k, signed(m)); }).then(function (sig) {
+      m.sig = b64(sig); return verify(m);
+    }).then(function (good) {
+      if (!good) { try { localStorage.removeItem(KEY); } catch (e) {} throw new Error("key"); }
+      var data = JSON.stringify(m);
+      // visitors may be on either service, so the message goes out on both
+      return new Promise(function (ok, fail) {
+        var left = BROKERS.length;
+        BROKERS.forEach(function (b) {
+          var c = dial(b, function () { c.publish(data); ok(); setTimeout(function () { c.close(); }, 800); }, function () {}, function () { if (!--left) fail(new Error("Couldn't reach the message service. Check your connection and try again.")); });
+        });
+      }).then(function () { lastSent = Date.now(); incoming(data); });
+    });
+  }
+
+  var dlg = document.getElementById("cast-dialog");
+  if (dlg) {
+    var $ = function (id) { return document.getElementById(id); };
+    var open = function () {
+      if (!savedKey()) { window.FGFAVault.askKey("Enter your Infinity code once to turn on messages in this browser."); return; }
+      $("cast-msg").textContent = ""; dlg.showModal(); $("cast-text").focus();
+    };
+    document.querySelectorAll(".cast-open").forEach(function (b) { b.addEventListener("click", open); });
+    $("cast-close").addEventListener("click", function () { dlg.close(); });
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+    try { $("cast-name").value = localStorage.getItem("fgfa:castName") || ""; } catch (e) {}
+    var count = function () { $("cast-count").textContent = MAX - $("cast-text").value.length; };
+    $("cast-text").addEventListener("input", count); count();
+    $("cast-text").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); $("cast-form").requestSubmit(); } });
+    $("cast-form").addEventListener("submit", function (e) {
+      e.preventDefault(); var name = $("cast-name").value, text = $("cast-text").value;
+      if (!text.trim() || $("cast-go").disabled) return;
+      try { localStorage.setItem("fgfa:castName", name); } catch (x) {}
+      $("cast-go").disabled = true; $("cast-msg").className = "vault-msg"; $("cast-msg").textContent = "Sending…";
+      send(name, text).then(function () { $("cast-text").value = ""; count(); dlg.close(); }, function (err) {
+        if (err.message === "key") { dlg.close(); window.FGFAVault.askKey("Enter your Infinity code again to send messages."); return; }
+        $("cast-msg").className = "vault-msg bad"; $("cast-msg").textContent = err.message;
+      }).then(function () { $("cast-go").disabled = false; });
+    });
+  }
+  window.FGFALive = { learn: learn };
+})();

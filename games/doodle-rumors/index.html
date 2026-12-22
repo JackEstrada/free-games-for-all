@@ -6,6 +6,7 @@
 <title>Doodle Rumors</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@500;700&family=Patrick+Hand&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../assets/live.css">
 </head>
 <body>
 <main id="app">
@@ -20,8 +21,9 @@
         <div><span class="lab">Starting a game?</span><button class="b main" id="create" type="button" disabled>Make a room</button></div>
       </div>
       <p class="err" id="home-err" role="alert"></p>
+      <div class="same"><div><span class="lab">All in the same room?</span><p>Play on this one device and pass it around. No internet needed.</p></div><button class="b" id="local" type="button" disabled>Pass it around</button></div>
     </div>
-    <p class="fine">2 to 10 players, best with 4 or more. Only play with people you know: players' devices connect straight to each other, and nothing you draw is stored anywhere.</p>
+    <p class="fine">2 to 10 players, best with 4 or more. Only play online with people you know: players' devices connect straight to each other, and nothing you draw is stored anywhere.</p>
   </section>
 
   <section class="screen" id="s-lobby" hidden>
@@ -35,6 +37,18 @@
       <p class="wait" id="lobby-wait">Waiting for the host to start…</p>
       <button class="link" id="leave" type="button">Leave room</button>
     </div>
+  </section>
+
+  <section class="screen" id="s-local" hidden>
+    <form class="sheet" id="local-form"><h2>Who's playing?</h2>
+      <p class="wait">Sit in a circle. Type names in the order the device goes around.</p>
+      <div class="names" id="names"></div>
+      <div class="row"><button class="b small" id="add-name" type="button">Add a player</button><button class="b main" type="submit" style="margin-left:auto">Start</button></div>
+      <p class="err" id="local-err" role="alert"></p><button class="link" id="local-back" type="button">Back</button></form>
+  </section>
+
+  <section class="screen" id="s-pass" hidden>
+    <div class="sheet waiting"><span class="lab" id="pass-from"></span><h2 class="pass-to">Pass it to <span id="pass-name"></span></h2><button class="b main" id="pass-go" type="button"></button></div>
   </section>
 
   <section class="screen" id="s-turn" hidden>
@@ -60,5 +74,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="peerjs.min.js"></script>
 <script src="game.js"></script>
+<script src="../../assets/live.js"></script>
 </body>
 </html>

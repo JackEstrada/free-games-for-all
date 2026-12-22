@@ -676,7 +676,7 @@
     document.title = g.title + " · Free Games For All";
     $("p-title").textContent = g.title;
     $("p-by").textContent = g.by ? "by " + g.by : (g.type === "flash" ? "Classic Flash game" : "HTML5 game");
-    $("p-newtab").href = srcOf(g);
+    $("p-newtab").href = g.type === "link" ? srcOf(g) : "./#" + g.id; // the arcade page, so live messages still show
     syncPlayerFav();
     renderInfo(g);
     window.scrollTo(0, 0);

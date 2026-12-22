@@ -6,12 +6,13 @@
  * index.html and stats.html. GitHub Pages lets browsers keep files for 10 minutes; "no-cache" and
  * ?v= make sure an update is seen on the first reload instead.
  */
-const VERSION = "v25";
+const VERSION = "v26";
 const SHELL = "fgfa-shell-" + VERSION;
 const GAMES = "fgfa-games";
 const SHELL_FILES = [
   "./", "index.html", "flash.html", "manifest.webmanifest", "icon.svg",
-  "assets/style.css", "assets/app.js", "assets/saves.js", "assets/web.js", "assets/stats.js", "assets/vault.js", "assets/energy.js", "stats.html", "assets/catalog.js", "assets/meta.js", "ruffle/ruffle.js",
+  "assets/style.css", "assets/app.js", "assets/saves.js", "assets/web.js", "assets/stats.js", "assets/vault.js", "assets/energy.js", "assets/live.js", "assets/live.css",
+  "games/doodle-rumors/index.html", "games/doodle-rumors/style.css", "games/doodle-rumors/game.js", "games/doodle-rumors/peerjs.min.js", "stats.html", "assets/catalog.js", "assets/meta.js", "ruffle/ruffle.js",
 ];
 const CACHE_FIRST = ["games/", "flash/", "ruffle/"];
 
@@ -24,7 +25,7 @@ self.addEventListener("activate", (e) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith("fgfa-shell-") && k !== SHELL).map((k) => caches.delete(k))))
       .then(() => caches.open(GAMES))
-      .then((c) => c.keys().then((reqs) => Promise.all(reqs.filter((r) => r.url.includes("/thumbs/")).map((r) => c.delete(r)))))
+      .then((c) => c.keys().then((reqs) => Promise.all(reqs.filter((r) => /\/thumbs\/|\/doodle-rumors\//.test(r.url)).map((r) => c.delete(r)))))
       .then(() => self.clients.claim())
   );
 });
@@ -51,7 +52,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  if (CACHE_FIRST.some((p) => rel.startsWith(p)) && rel !== "ruffle/ruffle.js") {
+  if (CACHE_FIRST.some((p) => rel.startsWith(p)) && rel !== "ruffle/ruffle.js" && !rel.startsWith("games/doodle-rumors/")) { // our own game still gets updates
     e.respondWith(
       caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
         if (res.ok && res.status === 200 && res.type === "basic") {

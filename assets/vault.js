@@ -116,19 +116,20 @@
   $("pg-level").addEventListener("click", function () {
     var now = Date.now(); taps = taps.filter(function (t) { return now - t < 3000; }); taps.push(now);
     if (taps.length < 7) return;
-    taps = []; $("owner-key").value = ""; $("owner-msg").textContent = ""; $("owner-dialog").showModal();
+    taps = []; askKey("");
   });
+  function askKey(why) { $("owner-key").value = ""; $("owner-msg").textContent = why; $("owner-dialog").showModal(); }
   $("owner-key").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 20); });
   $("owner-form").addEventListener("submit", function (e) {
     e.preventDefault(); if (!window.crypto || !crypto.subtle) return;
     $("owner-msg").textContent = "…";
     slowHash($("owner-key").value).then(function (h) {
       if (h !== OWNER) { $("owner-msg").textContent = "No."; return; }
-      $("owner-dialog").close(); window.FGFAApp.goInfinite();
+      return window.FGFALive.learn($("owner-key").value).then(function () { $("owner-dialog").close(); window.FGFAApp.goInfinite(); });
     });
   });
   $("owner-dialog").addEventListener("click", function (e) { if (e.target === this) this.close(); });
 
-  window.FGFAVault = { search: search, address: address };
+  window.FGFAVault = { search: search, address: address, askKey: askKey };
   render();
 })();

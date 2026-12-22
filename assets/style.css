@@ -863,3 +863,13 @@ body.playing .bg { display: none; }
   .level[data-tier="7"], .infinite .level { animation: chipCharge 2.4s ease-in-out infinite; }
 }
 @keyframes chipCharge { 50% { border-color: #9fefff; box-shadow: 0 0 18px -2px #7fe9ff; } }
+
+/* ---------- Messaging everyone (Level Infinity only) ---------- */
+body:not(.infinite) .infinite-only { display: none; }
+#cast-form { display: grid; gap: 6px; }
+#cast-form label { font-weight: 700; font-size: 13.5px; }
+#cast-form input, #cast-form textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; resize: none; }
+#cast-form textarea { font-size: 17px; margin-bottom: 0; }
+.cast-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; color: var(--muted); font: 13px var(--mono); }
+.cast-side { align-self: flex-start; }
+@media (max-width: 760px) { .top .infinite-only { display: none; } }

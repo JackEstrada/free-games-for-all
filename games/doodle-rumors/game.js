@@ -15,7 +15,7 @@
 
   // ---------- Small helpers ----------
   function store(k, v) { try { if (v === undefined) return localStorage.getItem("doodle:" + k); localStorage.setItem("doodle:" + k, v); } catch (e) {} return null; }
-  function screen(id) { ["s-home", "s-lobby", "s-turn", "s-show"].forEach(function (s) { $(s).hidden = s !== id; }); }
+  function screen(id) { ["s-home", "s-lobby", "s-local", "s-pass", "s-turn", "s-show"].forEach(function (s) { $(s).hidden = s !== id; }); }
   function toast(t) { var b = $("toast"); b.textContent = t; b.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { b.hidden = true; }, 2600); }
   function rand(n) { return Math.floor(Math.random() * n); }
   function pick(a) { return a[rand(a.length)]; }
@@ -91,9 +91,10 @@
   function homeError(t) { screen("s-home"); $("home-err").textContent = t; $("create").disabled = false; $("join-form").querySelector("button").disabled = false; }
   function busy() { $("home-err").textContent = ""; $("create").disabled = true; $("join-form").querySelector("button").disabled = true; }
   function reset() { leaving = true; if (link) link.close(); if (peer) peer.destroy(); peer = link = null; isHost = false; G = null; clearInterval(clock); leaving = false; }
-  var NET = "Couldn't connect. Your network may block direct game connections. Try another Wi-Fi network or a phone hotspot.";
+  var NET = "Couldn't connect. This network doesn't seem to allow online rooms. You can still play together on one device: use Pass it around below.";
 
   function createRoom() {
+    solo = null;
     if (!myName()) { homeError("Type your name first."); $("name").focus(); return; }
     store("name", myName()); busy(); reset(); isHost = true;
     var tries = 0;
@@ -112,6 +113,7 @@
   }
 
   function joinRoom(code) {
+    solo = null;
     code = cleanText(code, 5).toUpperCase();
     if (!myName()) { homeError("Type your name first."); $("name").focus(); return; }
     if (!/^[A-Z]{5}$/.test(code)) { homeError("Room codes are five letters."); $("code").focus(); return; }
@@ -297,8 +299,37 @@
   }
   function submit() {
     if (!turn || turn.sent) return; turn.sent = true; endStroke(); panel("waiting"); $("time").hidden = true; clearInterval(clock);
-    toHost(turn.step % 2 ? { t: "page", step: turn.step, ops: ops } : { t: "page", step: turn.step, text: $("text").value });
+    (solo ? keepPage : toHost)(turn.step % 2 ? { t: "page", step: turn.step, ops: ops } : { t: "page", step: turn.step, text: $("text").value });
   }
+
+  // ---------- Everyone on one device ----------
+  // One rumor goes around the circle. Small groups go around twice, so there's enough of it to fall apart.
+  var solo = null;
+  function nameField(v) { var i = el("input"); i.maxLength = 14; i.autocomplete = "off"; i.value = v || ""; i.placeholder = "Player " + ($("names").children.length + 1); i.setAttribute("aria-label", i.placeholder); $("names").append(i); return i; }
+  function openLocal() {
+    reset(); solo = null; screen("s-local"); $("local-err").textContent = "";
+    if (!$("names").children.length) { var old = []; try { old = JSON.parse(store("circle")) || []; } catch (e) {} if (!old.length) old = [myName(), "", ""]; old.forEach(function (n) { nameField(cleanText(n, 14)); }); }
+  }
+  function startLocal() {
+    var names = Array.prototype.map.call($("names").children, function (i) { return cleanText(i.value, 14); }).filter(Boolean);
+    if (names.length < 2) { $("local-err").textContent = "Type at least two names."; return; }
+    store("circle", JSON.stringify(names)); solo = { names: names, first: solo ? (solo.first + 1) % names.length : 0 }; newRumor();
+  }
+  function newRumor() { solo.pages = []; solo.turns = solo.names.length < 4 ? solo.names.length * 2 : solo.names.length; passOn(); }
+  function whoseTurn(i) { return (solo.first + i) % solo.names.length; }
+  function passOn() {
+    var n = solo.pages.length;
+    if (n === solo.turns) { screen("s-pass"); $("pass-from").textContent = "That's everyone!"; document.querySelector(".pass-to").hidden = true; $("pass-go").textContent = "Show us what happened"; return; }
+    var who = solo.names[whoseTurn(n)]; screen("s-pass"); document.querySelector(".pass-to").hidden = false;
+    $("pass-from").textContent = n ? "No peeking!" : "First up"; $("pass-name").textContent = who; $("pass-go").textContent = "I'm " + who + ", ready";
+  }
+  function passReady() {
+    var n = solo.pages.length;
+    if (n === solo.turns) { solo.at = 0; showPage({ at: [0, 0], books: [{ owner: solo.names[solo.first], pages: solo.pages }] }); return; }
+    var prev = solo.pages[n - 1]; startTurn({ step: n, total: solo.turns, secs: 0, prev: prev || null }); $("turn-done").textContent = solo.names[whoseTurn(n)];
+  }
+  function keepPage(m) { var i = whoseTurn(m.step), p = { by: solo.names[i], tint: TINTS[i] }; if (m.ops) p.ops = cleanOps(m.ops); else p.text = cleanText(m.text, 110); solo.pages[m.step] = p; passOn(); }
+  function soloNext() { if (solo.at < solo.pages.length - 1) showPage({ at: [0, ++solo.at] }); else { solo.first = (solo.first + 1) % solo.names.length; newRumor(); } }
 
   // ---------- Reveal ----------
   var at = [0, -1];
@@ -316,7 +347,7 @@
     requestAnimationFrame(function () { $("book").scrollTop = $("book").scrollHeight; });
     var endBook = p === books[b].pages.length - 1, last = endBook && b === books.length - 1;
     $("show-title").textContent = books[b].owner + "'s rumor"; $("show-count").textContent = (b + 1) + " of " + books.length;
-    $("next").hidden = !isHost; $("next").textContent = last ? "Play again" : endBook ? "Next rumor" : "Next"; $("show-wait").textContent = isHost ? "" : last ? "That's everyone!" : "The host turns the pages"; $("save").hidden = !endBook;
+    var mine = isHost || !!solo; $("next").hidden = !mine; $("next").textContent = last ? "Play again" : endBook ? "Next rumor" : "Next"; $("show-wait").textContent = mine ? "" : last ? "That's everyone!" : "The host turns the pages"; $("save").hidden = !endBook;
   }
   function floatUp(m) { var f = el("div", "float", m.e); f.append(el("small", "", m.name)); f.style.left = 8 + rand(80) + "%"; document.body.append(f); setTimeout(function () { f.remove(); }, 3200); }
   function saveBook() {
@@ -368,15 +399,17 @@
   $("speed").onchange = function () { if (G) G.speed = this.value; };
   $("start").onclick = function () { G.speed = $("speed").value; startGame(); };
   $("leave").onclick = function () { reset(); homeError(""); };
-  $("next").onclick = showNext; $("save").onclick = saveBook;
+  $("next").onclick = function () { if (solo) soloNext(); else showNext(); };
+  $("local").onclick = openLocal; $("add-name").onclick = function () { if ($("names").children.length < 10) nameField().focus(); };
+  $("local-form").onsubmit = function (e) { e.preventDefault(); startLocal(); }; $("local-back").onclick = function () { solo = null; homeError(""); }; $("pass-go").onclick = passReady; $("save").onclick = saveBook;
   $("copy").onclick = function () {
     var url = location.origin + location.pathname + "?room=" + room;
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast("Invite link copied."); }, function () { toast("Room code: " + room); });
   };
-  EMOJI.forEach(function (e) { var b = el("button", "", e), hot = 0; b.type = "button"; b.setAttribute("aria-label", "React " + e); b.onclick = function () { if (Date.now() - hot < 400) return; hot = Date.now(); toHost({ t: "react", e: e }); }; $("react").append(b); });
+  EMOJI.forEach(function (e) { var b = el("button", "", e), hot = 0; b.type = "button"; b.setAttribute("aria-label", "React " + e); b.onclick = function () { if (Date.now() - hot < 400) return; hot = Date.now(); if (solo) floatUp({ e: e, name: "" }); else toHost({ t: "react", e: e }); }; $("react").append(b); });
   window.addEventListener("beforeunload", function (e) { if (isHost && G && G.players.length > 1) { e.preventDefault(); e.returnValue = ""; } });
 
-  $("create").disabled = $("join-form").querySelector("button").disabled = false; // off until everything has loaded
+  $("local").disabled = $("create").disabled = $("join-form").querySelector("button").disabled = false; // off until everything has loaded
   if (!$("name").value) $("name").value = store("name") || ""; // keep anything typed while this was loading
   var invite = /[?&]room=([a-z]{5})/i.exec(location.search); if (invite && !$("code").value) { $("code").value = invite[1].toUpperCase(); }
   if (document.activeElement === document.body) ($("name").value ? $("code") : $("name")).focus({ preventScroll: true });

@@ -61,3 +61,6 @@ canvas { display: block; width: 100%; height: auto; background: #fff; border: 2.
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 700; z-index: 9; max-width: 92vw; }
 @media (max-width: 620px) { .two { grid-template-columns: 1fr; } .sheet { padding-left: 42px; } .draw { padding: 10px; } #app { padding: 10px; } .entry p { font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { .entry, .float { animation-duration: .01s; } .float { animation-delay: 1.2s; } }
+.same { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-top: 12px; border-top: 2.5px dashed #cfc7ae; } .same p { margin: 0; font: 19px/1.25 var(--hand); }
+.names { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+#s-pass .sheet { gap: 16px; } .pass-to { font-size: clamp(26px, 6vw, 44px); overflow-wrap: anywhere; } .pass-to span { color: var(--blue); } #pass-go { font-size: 19px; padding: 13px 26px; white-space: normal; }
