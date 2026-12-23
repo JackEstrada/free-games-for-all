@@ -28,7 +28,7 @@
 
   // ---------- Per-browser profile ----------
   var KEY = "fgfa:v1";
-  function blankProfile() { return { favs: [], plays: {}, time: {}, last: {}, ui: {}, badges: [], vault: false, infinity: false }; }
+  function blankProfile() { return { favs: [], plays: {}, time: {}, last: {}, ui: {}, badges: [], vault: false, infinity: false, look: {}, streak: {} }; }
   function loadProfile() {
     try {
       var p = JSON.parse(localStorage.getItem(KEY));
@@ -95,7 +95,7 @@
     return img;
   }
   // Players per game, from the hourly counts snapshot (assets/stats.js). Null until it loads.
-  var PLAYERS = null;
+  var PLAYERS = null, HOT = null;
   function fmtCount(n) { return n >= 10000 ? Math.round(n / 1000) + "k" : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n); }
 
   function isDevFav(g) { return g.id.indexOf("fancy-pants-adventure") === 0; }
@@ -307,6 +307,44 @@
   }, 7000);
 
   // ---------- Shelves: rows of games on the home view ----------
+  // What new people picked up over the last few days (tools/fetch_counts.js works that out). Until enough has
+  // happened it falls back to all-time players, and to a hand-picked list if the counts can't be loaded.
+  function hotShelf() {
+    var P = PLAYERS || {}, by = function (m) { return GAMES.filter(function (g) { return m[g.id] > 0; }).sort(function (a, b) { return m[b.id] - m[a.id] || (P[b.id] || 0) - (P[a.id] || 0) || rank[a.id] - rank[b.id]; }); };
+    var now = by(HOT || {}), ever = by(P);
+    if (now.length >= 8) return { id: "hot", title: "Hot right now", note: "Picking up the most new players lately", games: now.slice(0, 12) };
+    if (ever.length >= 8) return { id: "hot", title: "Hot right now", note: "The most-played games on the site", games: ever.slice(0, 12) };
+    return { id: "popular", title: "Popular games", games: FEATURED.slice(0, 12).map(function (id) { return byId[id]; }).filter(Boolean) };
+  }
+  // Games that feel alike even when their categories differ.
+  var ALIKE = [
+    "slope slope-2 tunnel-rush run-3 helix-jump snow-rider-3d drift-boss", "subway-surfers temple-run-2 jetpack-joyride crossy-road dino flappy-bird doodle-jump",
+    "moto-x3m moto-x3m-winter moto-x3m-pool-party moto-x3m-spooky-land drive-mad eggy-car happy-wheels earn-to-die polytrack", "retro-bowl basketball-stars basket-bros basket-random soccer-random boxing-random",
+    "rooftop-snipers gun-mayhem gun-mayhem-2 super-smash-flash super-smash-flash-2 boxing-random tag stick-war", "ovo big-tower-tiny-square level-devil celeste-classic unfair-mario the-worlds-hardest-game worlds-hardest-game-2 this-is-the-only-level choppy-orc just-one-boss",
+    "cookie-clicker idle-breakout universal-paperclips monkey-mart learn-to-fly-idle tiny-fishing motherload", "learn-to-fly learn-to-fly-2 learn-to-fly-3 burrito-bison-revenge duck-life-4 swords-and-souls",
+    "bloons-td-4 bloons-td-5 age-of-war stick-war minecraft-td storm-the-house-2 jacksmith", "2048 hextris watermelon-game little-alchemy bloxorz portal-flash", "fruit-ninja knife-hit helix-jump stickman-hook paper-io-2 watermelon-game",
+    "fireboy-and-watergirl fireboy-and-watergirl-2 bad-ice-cream tag red-ball-4", "the-impossible-quiz riddle-school riddle-school-2 henry-stickmin-fleeing-the-complex achievement-unlocked bitlife", "full-screen-mario super-mario-63 unfair-mario fancy-pants-adventure fancy-pants-adventure-3 red-ball-4 run-3",
+    "minecraft-classic minecraft-td motherload little-alchemy bitlife", "smash-karts paper-io-2 polytrack super-smash-flash-2 awesome-tanks doodle-rumors"
+  ].map(function (s) { return s.split(" "); });
+  function becauseShelves(played) {
+    // The two recent games you've spent the most time on, as long as they're different kinds of game.
+    var seeds = played.slice(0, 8).sort(function (a, b) { return (prof.time[b.id] || 0) - (prof.time[a.id] || 0) || prof.last[b.id] - prof.last[a.id]; }), shown = {}, out = [];
+    seeds.forEach(function (seed) {
+      if (out.length > 1 || out.some(function (s) { return s.seed.cat === seed.cat; })) return;
+      var pts = function (g) {
+        var n = 0; ALIKE.forEach(function (l) { if (l.indexOf(seed.id) !== -1 && l.indexOf(g.id) !== -1) n += 6; });
+        if (seed.series && g.series === seed.series) n += 4;
+        if (g.cat === seed.cat) n += 3;
+        if (seed.by && g.by === seed.by) n += 2;
+        return n && n + Math.min(2, ((PLAYERS || {})[g.id] || 0) / 15);
+      };
+      var list = GAMES.filter(function (g) { return !prof.plays[g.id] && !shown[g.id] && pts(g) > 0; }).sort(function (a, b) { return pts(b) - pts(a) || rank[a.id] - rank[b.id]; }).slice(0, 10);
+      if (list.length < 4) return;
+      list.forEach(function (g) { shown[g.id] = 1; });
+      out.push({ id: "because", title: "Because you played " + seed.title, note: out.length ? "" : "Ones you haven't tried yet", games: list, seed: seed });
+    });
+    return out;
+  }
   function shelfList() {
     var played = Object.keys(prof.last).filter(function (id) { return byId[id]; })
       .sort(function (a, b) { return prof.last[b] - prof.last[a]; }).map(function (id) { return byId[id]; });
@@ -314,14 +352,15 @@
     var pick = function (fn) { return GAMES.filter(fn).sort(byRank); };
     return [
       { id: "continue", title: "Jump back in", games: played.slice(0, 14) },
+      hotShelf()
+    ].concat(becauseShelves(played), [
       { id: "favs", title: "Your favorites", games: prof.favs.map(function (id) { return byId[id]; }).filter(Boolean) },
-      { id: "popular", title: "Most popular", games: FEATURED.slice(0, 16).map(function (id) { return byId[id]; }).filter(Boolean) },
       { id: "friends", title: "Play with a friend", note: "On one keyboard, or online with a room code", games: pick(function (g) { return g.cat === "2 Player"; }) },
       { id: "quick", title: "Quick games", note: "Jump in, play a round, jump out", games: pick(function (g) { return g.cat === "Arcade"; }) },
       { id: "platformers", title: "Platformers", games: pick(function (g) { return g.cat === "Platformer"; }).slice(0, 18) },
       { id: "idle", title: "Click, build, upgrade", games: pick(function (g) { return g.cat === "Idle" || g.cat === "Simulation"; }) },
       { id: "flash", title: "Classic Flash", note: "Back from the 2000s", games: pick(function (g) { return g.type === "flash"; }).slice(0, 20) }
-    ].filter(function (s) { return s.games.length >= (s.id === "continue" || s.id === "favs" ? 1 : 4); });
+    ]).filter(function (s) { return s.games.length >= (s.id === "continue" || s.id === "favs" ? 1 : 4); });
   }
   var ARROW_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   var ARROW_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -344,7 +383,7 @@
     if (!show) return;
     var frag = document.createDocumentFragment();
     shelfList().forEach(function (sh) {
-      var sec = h("section", "shelf"); sec.setAttribute("aria-label", sh.title);
+      var sec = h("section", "shelf shelf-" + sh.id); sec.setAttribute("aria-label", sh.title);
       var head = h("div", "shelf-head");
       var t = h("div"); t.appendChild(h("h2", null, sh.title)); if (sh.note) t.appendChild(h("p", null, sh.note));
       var nav = h("div", "shelf-nav");
@@ -360,6 +399,40 @@
     wrap.replaceChildren(frag);
   }
 
+  // ---------- Daily streak ----------
+  // Play any game on a day and that day counts. A shield (one every ten levels, three at most) covers a missed day.
+  function dayOf(t) { var d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+  (function seedStreak() { // people who were already playing get credit for the days this browser remembers
+    var k = prof.streak; if (k.days) return;
+    var set = {}, today = dayOf(Date.now()); Object.keys(prof.last).forEach(function (id) { set[dayOf(prof.last[id])] = 1; });
+    var d = set[today] ? today : today - 1, n = 0; k.last = 0; if (set[d]) k.last = d;
+    k.days = []; while (set[d]) { n++; k.days.unshift(d--); }
+    k.days = k.days.slice(-14); k.n = k.best = n; k.shields = 0; k.paid = 0; k.xp = 0;
+  })();
+  function streakNow() {
+    var k = prof.streak, gap = dayOf(Date.now()) - k.last, missed = Math.max(0, gap - 1);
+    return { n: k.n && missed <= k.shields ? k.n : 0, today: gap <= 0 && !!k.n, covered: missed > 0 && missed <= k.shields ? missed : 0 };
+  }
+  function touchStreak() {
+    var k = prof.streak, now = streakNow(); if (now.today) return;
+    if (now.n) k.shields -= now.covered;
+    k.n = now.n + 1; k.last = dayOf(Date.now()); k.best = Math.max(k.best, k.n); k.days = k.days.concat(k.last).slice(-14);
+    var gain = 15 + 5 * Math.min(k.n, 7); k.xp += gain;
+    setTimeout(function () { toast("🔥 " + (k.n === 1 ? "Streak started" : k.n + "-day streak") + "! +" + gain + " XP" + (now.n && now.covered ? ". A shield saved it" : "")); }, 300);
+  }
+  function renderStreak() {
+    var k = prof.streak, now = streakNow(), today = dayOf(Date.now()), box = $("streak"), week = h("span", "streak-week");
+    box.classList.toggle("lit", now.today);
+    for (var i = 6; i >= 0; i--) {
+      var d = today - i, dot = h("i", k.days.indexOf(d) !== -1 ? "on" : i ? "" : "now", "SMTWTFS"[new Date(d * 864e5).getUTCDay()]); week.appendChild(dot);
+    }
+    week.setAttribute("aria-hidden", "true");
+    var t = h("div"); t.appendChild(h("b", null, now.n ? now.n + "-day streak" : "Start a streak"));
+    t.appendChild(h("span", null, now.today ? "Done for today. Come back tomorrow." : now.covered ? "A shield is covering you. Play today to keep it." : now.n ? "Play any game today to keep it going." : "Play any game today for bonus XP."));
+    var sh = h("span", "streak-shields", "🛡️ " + k.shields); sh.title = "Streak shields. Each one covers a day you miss. You get one every 10 levels, up to 3."; sh.setAttribute("aria-label", k.shields + " streak shields");
+    box.replaceChildren(h("span", "streak-fire", "🔥"), t, sh, week);
+  }
+
   // ---------- Levels and badges ----------
   function stats() {
     var played = Object.keys(prof.plays).filter(function (id) { return byId[id]; });
@@ -371,7 +444,7 @@
     GAMES.forEach(function (g) { if (g.series) (series[g.series] = series[g.series] || []).push(g.id); });
     var fullSeries = Object.keys(series).filter(function (k) { return series[k].length >= 3 && series[k].every(function (id) { return prof.plays[id]; }); });
     return { unique: played.length, plays: plays, mins: Math.floor(secs / 60), cats: Object.keys(cats).length, flash: flash, two: two,
-             favs: prof.favs.length, fullSeries: fullSeries.length, vault: prof.vault ? 1 : 0 };
+             favs: prof.favs.length, fullSeries: fullSeries.length, vault: prof.vault ? 1 : 0, streak: prof.streak.best || 0 };
   }
   var BADGES = [
     { id: "first", icon: "🎮", name: "Press Start", desc: "Play your first game", key: "unique", goal: 1 },
@@ -386,14 +459,17 @@
     { id: "thirty", icon: "🗺️", name: "Globetrotter", desc: "Try 30 different games", key: "unique", goal: 30 },
     { id: "fifty", icon: "🔥", name: "Regular", desc: "Start 50 game sessions", key: "plays", goal: 50 },
     { id: "hundred", icon: "👑", name: "Completionist", desc: "Try 100 different games", key: "unique", goal: 100 },
+    { id: "streak3", icon: "✨", name: "On a Roll", desc: "Play 3 days in a row", key: "streak", goal: 3 },
+    { id: "streak7", icon: "📅", name: "Full Week", desc: "Play 7 days in a row", key: "streak", goal: 7 },
+    { id: "streak30", icon: "🌋", name: "Unstoppable", desc: "Play 30 days in a row", key: "streak", goal: 30 },
     { id: "vault", icon: "🗝️", name: "Safecracker", desc: "Crack the secret vault", key: "vault", goal: 1 }
   ];
   BADGES.forEach(function (b) { b.test = function (s) { return s[b.key] >= b.goal; }; });
-  function xpOf(s) { return s.unique * 25 + s.plays * 5 + s.mins * 2 + s.favs * 5 + (prof.badges || []).length * 50; }
-  // Level n needs 100 + 150 * (n - 1) more XP than the last one.
+  function xpOf(s) { return s.unique * 25 + s.plays * 5 + s.mins * 2 + s.favs * 5 + (prof.badges || []).length * 50 + (prof.streak.xp || 0); }
+  // Going from level n to n + 1 takes 100 + 10 * (n - 1) XP. There is a reward at every level (assets/rewards.js), so all 99 have to be reachable.
   function levelOf(xp) {
     var lvl = 1, need = 100;
-    while (xp >= need) { xp -= need; lvl++; need = 100 + 150 * (lvl - 1); }
+    while (xp >= need) { xp -= need; lvl++; need = 100 + 10 * (lvl - 1); }
     return { lvl: lvl, into: xp, need: need };
   }
   // Cracking the secret vault (assets/vault.js) sets the level to the maximum.
@@ -422,10 +498,12 @@
       confetti();
     }
     var L = renderLevel();
-    if (!current) renderProgress();
+    if (!current) { renderProgress(); if (rewardsOn) window.FGFARewards.refresh(); }
+    var tens = prof.infinity ? 9 : Math.min(9, Math.floor(L.lvl / 10)), k = prof.streak;
+    if (tens > k.paid) { k.shields = Math.min(3, k.shields + tens - k.paid); k.paid = tens; save(); if (!current) renderStreak(); }
     if (prof.infinity) return before;
     if (L.lvl > (prof.ui.lastLevel || 1)) {
-      if (prof.ui.lastLevel) { if (!fresh.length) toast("⭐ Level up! You're level " + L.lvl); confetti(); }
+      if (prof.ui.lastLevel) { if (!fresh.length) toast("⭐ Level up! You're level " + L.lvl); confetti(); if (window.FGFARewards) window.FGFARewards.levelUp(prof.ui.lastLevel, L.lvl); }
       prof.ui.lastLevel = L.lvl; save();
     } else if (!prof.ui.lastLevel) { prof.ui.lastLevel = L.lvl; save(); }
     return before;
@@ -455,15 +533,17 @@
     c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
     var ctx = c.getContext("2d"), cs = getComputedStyle(document.documentElement);
     var colors = [cs.getPropertyValue("--amber"), cs.getPropertyValue("--teal"), cs.getPropertyValue("--pink"), "#ffffff", "#8f7bff"];
-    var bits = [];
-    for (var i = 0; i < 140; i++) bits.push({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4, vx: (Math.random() - 0.5) * 4,
+    var bits = [], shape = window.FGFARewards && window.FGFARewards.confetti();
+    for (var i = 0; i < (shape ? 70 : 140); i++) bits.push({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4, vx: (Math.random() - 0.5) * 4,
       vy: 2 + Math.random() * 4, r: 4 + Math.random() * 5, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3, c: colors[i % colors.length] });
     var start = performance.now();
     (function frame(t) {
       ctx.clearRect(0, 0, c.width, c.height);
       bits.forEach(function (b) {
         b.x += b.vx; b.y += b.vy; b.vy += 0.05; b.a += b.va;
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.fillStyle = b.c; ctx.fillRect(-b.r / 2, -b.r / 4, b.r, b.r / 2); ctx.restore();
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.fillStyle = b.c;
+        if (shape) { ctx.font = b.r * 3.4 + "px system-ui, sans-serif"; ctx.fillText(shape, 0, 0); } else ctx.fillRect(-b.r / 2, -b.r / 4, b.r, b.r / 2);
+        ctx.restore();
       });
       if (t - start < 2600) requestAnimationFrame(frame); else c.remove();
     })(start);
@@ -483,6 +563,13 @@
     var r = document.documentElement.style;
     r.setProperty("--amber", t.color); r.setProperty("--amber-ink", t.ink);
     document.querySelectorAll(".swatch").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.theme === t.id)); });
+  }
+  // A color or skin from the rewards wins over the picker; picking a swatch takes the reward color off again.
+  function accent(hex) {
+    applyTheme(prof.ui.theme);
+    if (!hex) return;
+    document.documentElement.style.setProperty("--amber", hex); document.documentElement.style.setProperty("--amber-ink", "#170f22");
+    document.querySelectorAll(".swatch").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
   }
   function renderThemes() {
     var pop = $("theme-pop"), frag = document.createDocumentFragment();
@@ -522,8 +609,10 @@
     setTimeout(function () { $("spin").hidden = true; spinning = false; location.hash = pick.id; }, 3300);
   }
 
+  var rewardsOn = false;
   function renderLobby() {
-    renderFeature(); renderSide(); renderChips(); renderShelves(); renderGrid(); renderLevel();
+    renderFeature(); renderSide(); renderChips(); renderShelves(); renderGrid(); renderLevel(); renderStreak();
+    if (window.FGFARewards && rewardsOn) window.FGFARewards.lobby();
     $("sort").value = state.sort;
   }
 
@@ -684,6 +773,7 @@
     loadFrame();
     prof.plays[g.id] = (prof.plays[g.id] || 0) + 1;
     prof.last[g.id] = Date.now();
+    touchStreak();
     save();
     if (window.FGFAStats) window.FGFAStats.game(g.id, function (n) {
       if (current !== g) return;
@@ -797,7 +887,8 @@
   });
   $("theme-pop").addEventListener("click", function (e) {
     var b = e.target.closest(".swatch"); if (!b) return;
-    prof.ui.theme = b.dataset.theme; save(); applyTheme(b.dataset.theme);
+    prof.ui.theme = b.dataset.theme; delete prof.look.color; save(); applyTheme(b.dataset.theme);
+    if (window.FGFARewards) window.FGFARewards.apply();
     e.stopPropagation();
   });
   document.addEventListener("click", function (e) {
@@ -851,7 +942,7 @@
   function loadPlayers() {
     if (!window.FGFAStats) return;
     window.FGFAStats.snapshot().then(function (d) {
-      PLAYERS = d.players;
+      PLAYERS = d.players; HOT = d.hot || null;
       if (!current && !$("lobby").hidden) { renderGrid(); renderShelves(); }
     }).catch(function () {});
   }
@@ -899,6 +990,13 @@
 
   $("q").placeholder = "Search " + GAMES.length + " games";
   renderThemes();
+  if (window.FGFARewards) {
+    window.FGFARewards.start({
+      level: function () { return levelNow(stats()).lvl; }, look: function () { return prof.look; }, save: save, accent: accent, confetti: confetti,
+      theme: function (id) { prof.ui.theme = id; }, themeId: function () { return prof.ui.theme; }, playing: function () { return !!current; }
+    });
+    rewardsOn = true;
+  }
   renderLobby();
   checkBadges();
   route();

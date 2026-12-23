@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="assets/style.css?v=30">
-<link rel="stylesheet" href="assets/live.css?v=30">
+<link rel="stylesheet" href="assets/style.css?v=31">
+<link rel="stylesheet" href="assets/live.css?v=31">
 </head>
 <body>
 <header class="top">
@@ -84,12 +84,18 @@
           <span class="pg-level" id="pg-level">1</span>
           <div class="pg-main">
             <h2>Your level</h2>
+            <p class="pg-title" id="pg-title" hidden></p>
             <div class="xp-bar"><span id="pg-fill"></span></div>
             <p id="pg-xp"></p>
           </div>
         </div>
+        <div class="streak" id="streak"></div>
+        <div class="pg-next pg-reward" id="pg-reward"></div>
         <div class="pg-next" id="pg-next"></div>
-        <button class="btn" id="pg-badges" type="button"><span id="pg-count">0 badges</span> · See all</button>
+        <div class="pg-btns">
+        <button class="btn" id="pg-rewards" type="button" aria-haspopup="dialog">Rewards <b class="rewards-new" id="rewards-new" hidden></b></button>
+        <button class="btn" id="pg-badges" type="button"><span id="pg-count">0 badges</span></button>
+        </div>
         <button class="btn cast-open infinite-only cast-side" type="button"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l8 5V5l-8 5zM18.500 9a4 4 0 0 1 0 6"/></svg>Message everyone</button>
       </div>
       <section class="vault" id="vault" aria-labelledby="vault-title">
@@ -296,9 +302,20 @@
     <button class="icon-btn" id="badges-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="xp-row"><div class="xp-bar"><span id="xp-fill"></span></div><span id="xp-text"></span></div>
-  <p class="badges-note">Earn XP by trying new games, playing, and saving favorites. It's all saved in this browser.</p>
+  <p class="badges-note">Earn XP by trying new games, playing, keeping a daily streak, and saving favorites. It's all saved in this browser.</p>
   <ul class="badge-list" id="badge-list"></ul>
 </dialog>
+
+<dialog class="badges rewards" id="rewards" aria-labelledby="rewards-title">
+  <div class="badges-head">
+    <div><p class="eyebrow" id="rw-count"></p><h2 id="rewards-title">Level rewards</h2></div>
+    <button class="icon-btn" id="rewards-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p class="badges-note">Something new at every level, and a whole arcade skin every 10. Pick one to use it, pick it again to take it off.</p>
+  <div class="chips rw-chips" id="rw-chips" role="toolbar" aria-label="Filter rewards"></div>
+  <ul class="rw-list" id="rw-list"></ul>
+</dialog>
+<div class="levelup" id="levelup" role="status" hidden></div>
 
 <dialog class="badges vault-dialog" id="vault-dialog" aria-labelledby="vault-dialog-title">
   <div class="badges-head">
@@ -373,14 +390,15 @@
 
 <div class="bg" aria-hidden="true"><i class="carpet"></i><i class="carpet lit"></i><span></span><span></span><span></span></div>
 
-<script src="assets/catalog.js?v=30"></script>
-<script src="assets/meta.js?v=30"></script>
-<script src="assets/app.js?v=30"></script>
-<script src="assets/saves.js?v=30"></script>
-<script src="assets/web.js?v=30"></script>
-<script src="assets/stats.js?v=30"></script>
-<script src="assets/vault.js?v=30"></script>
-<script src="assets/energy.js?v=30"></script>
-<script src="assets/live.js?v=30"></script>
+<script src="assets/catalog.js?v=31"></script>
+<script src="assets/meta.js?v=31"></script>
+<script src="assets/rewards.js?v=31"></script>
+<script src="assets/app.js?v=31"></script>
+<script src="assets/saves.js?v=31"></script>
+<script src="assets/web.js?v=31"></script>
+<script src="assets/stats.js?v=31"></script>
+<script src="assets/vault.js?v=31"></script>
+<script src="assets/energy.js?v=31"></script>
+<script src="assets/live.js?v=31"></script>
 </body>
 </html>
